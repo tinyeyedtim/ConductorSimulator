@@ -1,0 +1,33 @@
+# Private or not ours: never upload
+/Inspiration Folder and Assets/
+/songs-private/
+/GAME_PLAN.md
+/REUSE_AUDIT.md
+/STARTING_PROMPT.md
+/PLATFORM_CHECK.md
+/LOG.md
+/CLAUDE.md
+/mockups/_*
+/platform-check/
+/shots/
+.env*
+*.pem
+*.key
+*.mp3
+*.wav
+*.flac
+*.conductor
+*.htm
+*.jfif
+node_modules/
+dist/
+_site/
+.claude/
+/tools/song-prep/.venv/
+/tools/song-prep/.cache/
+/tools/song-prep/bin/
+/tools/song-prep/models/
+__pycache__/
+*.mid
+*.exe
+/.npmrc

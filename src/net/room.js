@@ -1,0 +1,22 @@
+// The link between the big screen and the phone. Kept small so it can be swapped later.
+import { Peer } from 'peerjs'; import { Sync } from './sync.js';
+const NAME = c => 'conductor-simulator-' + c.toLowerCase(), LETTERS = 'BCDFGHJKLMNPRSTVWXZ';
+export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
+export class Host {
+  constructor({ onState, onGesture, onPos, onMenu }) { Object.assign(this, { onState, onGesture, onPos, onMenu }); this.code = sessionStorage.getItem('conductor-room') || newCode(); this.state = 'off'; this.delay = 0; }
+  open() { if (this.peer) return; sessionStorage.setItem('conductor-room', this.code); this.set('waiting'); const p = this.peer = new Peer(NAME(this.code)); p.on('error', e => { if (e.type === 'unavailable-id') { p.destroy(); this.peer = null; this.code = newCode(); this.open(); } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type) && !this.on) this.set('no-network'); }); p.on('open', () => { if (this.state === 'no-network') this.set('waiting'); this.up = true; }); p.on('disconnected', () => setTimeout(() => { try { if (!p.destroyed) p.reconnect(); } catch { } }, 1500));
+    p.on('connection', c => { if (c.label === 'pos') { c.on('data', d => this.onPos(d[0] ? 'right' : 'left', d[1] === null ? null : [d[1], d[2]])); return; } c.on('open', () => { if (this.conn && this.conn !== c) try { this.conn.close(); } catch { } this.conn = c; this.seen = performance.now(); this.set('on'); this.send({ k: 'mode', m: this.mode || 'menu' }); }); c.on('data', d => this.got(c, d)); c.on('close', () => { if (this.conn === c) this.lost(); }); }); this.watch = setInterval(() => { if (this.state === 'on' && performance.now() - this.seen > 3500) this.lost(); }, 500); }
+  got(c, d) { if (c !== this.conn || !d) return; const now = performance.now(); this.seen = now; if (this.state !== 'on') this.set('on'); if (d.k === 'p') { c.send({ k: 'q', a: d.a, h: now }); if (d.r) this.delay = d.r / 2; } else if (d.k === 'g' && d.g && typeof d.g.time === 'number') { const g = d.g; if (g.time > now + 5) g.time = now; if (now - g.time > 1500) return; this.onGesture({ ...g, touch: g.touch === undefined ? undefined : 'p' + g.touch, phone: 1 }); } else if (d.k === 'menu') this.onMenu(d.m); }
+  lost() { this.conn = null; this.set('lost'); }
+  set(s) { if (this.state === s) return; this.state = s; this.onState(s); } get on() { return this.state === 'on'; }
+  send(m) { try { this.conn?.open && this.conn.send(m); } catch { } }
+  say(mode) { this.mode = mode; this.send({ k: 'mode', m: mode }); }
+}
+export class Guest {
+  constructor(code, { onState, onMessage }) { Object.assign(this, { code, onState, onMessage }); this.sync = new Sync; this.dial(); this.beat = setInterval(() => { if (this.conn?.open) { this.conn.send({ k: 'p', a: performance.now(), r: this.sync.rtt }); if (this.heard && performance.now() - this.heard > 4000) this.redial(); } }, 700); }
+  dial() { this.onState(this.was ? 'again' : 'joining'); const p = this.peer = new Peer; const fail = setTimeout(() => this.redial(), 9000); p.on('open', () => { const c = p.connect(NAME(this.code), { reliable: true, serialization: 'json' }); c.on('open', () => { clearTimeout(fail); this.conn = c; this.was = true; this.sync = new Sync; this.heard = performance.now(); for (let i = 0; i < 8; i++) setTimeout(() => c.open && c.send({ k: 'p', a: performance.now() }), i * 70); this.onState('on'); this.fast = p.connect(NAME(this.code), { reliable: false, label: 'pos', serialization: 'json' }); }); c.on('data', d => { this.heard = performance.now(); if (d.k === 'q') this.sync.add(d.a, d.h, performance.now()); else this.onMessage(d); }); c.on('close', () => this.redial()); }); p.on('error', e => { if (e.type === 'peer-unavailable') this.onState('no-room'); clearTimeout(fail); this.redial(); }); }
+  redial() { if (this.again) return; this.conn = null; this.onState(this.was ? 'again' : 'joining'); this.again = setTimeout(() => { this.again = null; try { this.peer.destroy(); } catch { } this.dial(); }, 1500); }
+  gesture(g) { if (this.conn?.open) this.conn.send({ k: 'g', g: { ...g, time: this.sync.to(g.time) } }); }
+  pos(h, p) { const n = performance.now(); if (p && n - (this.sent || 0) < 33) return; this.sent = n; try { this.fast?.open && this.fast.send([h === 'right' ? 1 : 0, p ? +p[0].toFixed(2) : null, p ? +p[1].toFixed(2) : 0]); } catch { } }
+  menu(m) { this.conn?.open && this.conn.send({ k: 'menu', m }); }
+}

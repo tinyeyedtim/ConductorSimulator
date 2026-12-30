@@ -1,0 +1,41 @@
+// Decides Perfect, Great, Good or Miss. Knows nothing about sound, pictures or which device was used.
+import { C } from '../core/config.js';
+const HOLD = new Set(['sustain', 'swell', 'follow']);
+export class Judge {
+  constructor(events, { level = 'Hard', grace = C.localGrace, onHit = () => { }, onMiss = () => { }, onHold = () => { } } = {}) {
+    this.ev = events.map((e, i) => ({ ...e, i, g: null })); this.level = level; this.grace = grace; Object.assign(this, { onHit, onMiss, onHold }); const k = C.windowScale[level]; this.win = { perfect: C.windows.perfect * k, great: C.windows.great * k, good: C.windows.good * k };
+    this.tally = { perfect: 0, great: 0, good: 0, miss: 0 }; this.sec = {}; this.score = 0; this.combo = 0; this.best = 0; this.meter = C.meter.start; this.errs = []; this.used = new Map; this.hold = null; this.low = 100; this.next = 0;
+  }
+  rate(d) { const a = Math.abs(d) - 1e-9; return a <= this.win.perfect ? 'perfect' : a <= this.win.great ? 'great' : a <= this.win.good ? 'good' : null; }
+  get mult() { return C.combo.find(([n]) => this.combo >= n)[1]; }
+  find(hand, kinds, t) { let b = null, bd = 9; for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (e.t - t > this.win.good + .01) break; if (e.g || e.hand !== hand || !kinds.includes(e.kind)) continue; const d = Math.abs(t - e.t); if (d <= this.win.good + 1e-9 && d < bd) { b = e; bd = d; } } return b; }
+  /** g: a GestureEvent. t: the song time when the player really did it. */
+  input(g, t) {
+    if (g.hand === 'right') { if (g.type !== 'beat') return null; const e = this.find('right', ['beat'], t); if (!e) return null; let q = this.rate(t - e.t); if (g.dir !== e.dir) q = 'good'; else if (e.accent && !(g.accent || g.strength > .7) && q === 'perfect') q = 'great'; return this.give(e, q, t - e.t); }
+    const T = g.touch ?? null, k = g.type;
+    if (k === 'release') { if (this.hold && (T === null || this.hold.touch === null || this.hold.touch === T)) this.finish(t); if (T !== null) this.used.delete(T); return null; }
+    if (k === 'steer') { if (this.hold) this.hold.steer = g.x; return null; }
+    if (k === 'swell' || k === 'fade') { if (this.hold?.e.kind === 'swell') { this.hold.way = k; this.hold.touch ??= T; return this.hold.e; } if (g.live) return null; const e = this.find('left', ['swell'], t); if (e) return this.begin(e, t, T, k); return null; }
+    if (k === 'press' || k === 'sustain' || k === 'tap') { if (k === 'tap' && T !== null && this.used.has(T)) return null; const e = this.find('left', g.one ? ['cue', 'note', 'cutoff', 'sustain', 'swell', 'follow'] : ['note', 'sustain', 'swell', 'follow'], t); if (!e) return null; if (T !== null) this.used.set(T, e); if (HOLD.has(e.kind)) return this.begin(e, t, T, null, g.one); return this.give(e, this.rate(t - e.t), t - e.t); }
+    if (k === 'cue' || k === 'cutoff') {
+      const aim = this.find('left', ['cue', 'cutoff'], t); if (aim) { if (T !== null) this.used.set(T, aim); let q = this.rate(t - aim.t); if (aim.kind === 'cue' ? g.dir !== aim.dir : k !== 'cutoff') q = 'good'; return this.give(aim, q, t - aim.t); }
+      const was = T !== null && this.used.get(T); if (was) { if (was.kind === 'note') this.better(was, t); this.used.set(T, null); return null; } // the same finger already played this note: keep the better time
+      const e = this.find('left', ['note', 'sustain', 'swell', 'follow'], t); if (!e) return null; if (HOLD.has(e.kind)) { this.give(e, 'good', t - e.t); e.held = 0; return e; } return this.give(e, this.rate(t - e.t), t - e.t);
+    }
+    return null;
+  }
+  better(e, t) { const q = this.rate(t - e.t), o = C.points; if (!q || !e.g || o[q] <= o[e.g]) return; this.tally[e.g]--; this.tally[q]++; this.score += (o[q] - o[e.g]) * this.mult; e.g = q; }
+  begin(e, t, touch, way, free) { this.give(e, this.rate(t - e.t), t - e.t); if (this.hold) this.finish(t); if (free) { e.held = 1; this.score += C.holdBonus / 2; return e; } this.hold = { e, from: t, touch, way, good: 0, last: t }; this.onHold(e, true); return e; }
+  finish(t) { const h = this.hold; if (!h) return; this.hold = null; const e = h.e, f = Math.max(0, Math.min(1, (t - e.t + .12) / e.dur)); e.held = f; e.shape = h.good / Math.max(.01, e.dur); this.score += Math.round(C.holdBonus * f * (e.kind === 'sustain' ? 1 : .5 + .5 * Math.min(1, e.shape)) * this.mult); this.onHold(e, false, f); }
+  give(e, q, err) { e.g = q; e.err = err; this.tally[q]++; const s = e.sec && (this.sec[e.sec] ??= { hit: 0, of: 0, cues: 0 }); if (s) { s.of++; s.hit += C.weight[q]; }
+    if (q === 'miss') { this.combo = 0; if (s && e.kind === 'cue') s.cues++; } else { this.combo++; this.best = Math.max(this.best, this.combo); this.score += C.points[q] * this.mult; this.errs.push(err); }
+    this.meter = Math.max(0, Math.min(100, this.meter + C.meter[q])); this.low = Math.min(this.low, this.meter); (q === 'miss' ? this.onMiss : this.onHit)(e, q, err); return e; }
+  tick(t) {
+    const h = this.hold; if (h) { const d = Math.max(0, Math.min(t, h.e.t + h.e.dur) - h.last); h.last = Math.max(h.last, t); if (h.e.kind === 'swell' ? h.way === (h.e.down ? 'fade' : 'swell') : h.e.kind === 'follow' ? h.steer === undefined || Math.abs(h.steer - wave(h.e, t)) < .75 : true) h.good += d; if (t >= h.e.t + h.e.dur) this.finish(h.e.t + h.e.dur); }
+    for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (t - e.t <= this.win.good + this.grace) break; if (!e.g) this.give(e, 'miss', null); if (i === this.next) this.next++; }
+  }
+  get accuracy() { const T = this.tally, n = T.perfect + T.great + T.good + T.miss; return n ? (T.perfect * C.weight.perfect + T.great * C.weight.great + T.good * C.weight.good) / n : 0; }
+  get grade() { return C.grades.find(([a]) => this.accuracy >= a)[1]; }
+  get done() { return this.next >= this.ev.length && !this.hold; }
+}
+export const wave = (e, t) => Math.sin(Math.max(0, Math.min(1, (t - e.t) / e.dur)) * Math.PI * 2);

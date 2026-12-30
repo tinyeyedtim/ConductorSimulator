@@ -1,0 +1,5 @@
+const P = [['lanes.html', 'Lanes and theaters'], ['notes.html', 'Notes'], ['screens.html', 'Menus'], ['phone.html', 'Phone'], ['controller.html', 'Controller'], ['pick.html', 'Pick sheet']], here = location.pathname.split('/').pop();
+const n = document.createElement('nav'); n.className = 'top'; n.innerHTML = '<b>Conductor Simulator</b>' + P.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join(''); document.body.prepend(n);
+/** A row of choices. */
+export function seg(box, title, list, value, on) { const f = document.createElement('fieldset'); f.className = 'seg'; f.innerHTML = `<legend>${title}</legend><div></div>`; const b = list.map(([v, t]) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = t; q.onclick = () => { set(v); on(v); }; f.lastChild.append(q); return [v, q]; }); const set = v => b.forEach(([w, q]) => q.setAttribute('aria-pressed', w === v)); set(value); box.append(f); return set; }
+export const fonts = () => Promise.all(['400 40px "Yeseva One"', '700 40px "Alegreya Sans"', '800 40px "Alegreya Sans"'].map(f => document.fonts.load(f)));
