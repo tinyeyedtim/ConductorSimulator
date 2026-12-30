@@ -8,7 +8,7 @@ export const C = {
   meter: { start: 80, perfect: 2.4, great: 1.8, good: 1, miss: -6 },
   grades: [[.97, 'S'], [.9, 'A'], [.78, 'B'], [.62, 'C'], [0, 'D']],
   slip: { beats: 1.5, cents: 28, late: .065, loose: .028, cueDb: -5.5, swellDb: -4, squeakDb: -9, linger: .55, maxSections: 2, maxCents: 30, maxLate: .08, maxDb: -6 },
-  tempo: { limit: .10, memory: 4, back: .12 },
+  tempo: { limit: .10, memory: 4, back: .12, trust: .85 /* the rest is a pull back to the written speed */ },
   chart: { rightPerSecond: 4, gapBeats: { Easy: 2, Medium: 1, Hard: .5, Maestro: .25 }, gapSeconds: { Easy: .8, Medium: .5, Hard: .36, Maestro: .27 }, restEvery: 8, minLeadBars: 2, maxHold: 8 },
   choirShare: .10,                                               // Tim's rule: less singing than this means no choir
   lookahead: .12, leadBeats: { Easy: 1.35, Medium: 1.15, Hard: 1, Maestro: .85 }, approach: 2.3, // seconds a note is on the road
