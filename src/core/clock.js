@@ -1,9 +1,9 @@
 // The audio clock is the only clock. Key presses carry the page's time, so this turns page time into "what the player is hearing".
 // The smoothing idea comes from an earlier game of ours.
 export class Clock {
-  constructor(ac) { this.ac = ac; this.off = null; this.marks = []; this.rate = 1; }
+  constructor(ac) { this.ac = ac; this.off = null; this.odd = 0; this.marks = []; this.rate = 1; }
   latency() { const a = this.ac; return a.outputLatency || a.baseLatency || 0; }
-  tick(perf = performance.now()) { const raw = this.ac.currentTime - this.latency() - perf / 1000; if (this.off === null || Math.abs(raw - this.off) > .08) this.off = raw; else this.off += (raw - this.off) * .04; return this.off; }
+  tick(perf = performance.now()) { const raw = this.ac.currentTime - this.latency() - perf / 1000; const gap = raw - this.off; if (this.off === null) this.off = raw; else if (Math.abs(gap) > .08) { if (++this.odd >= 4) { this.off = raw; this.odd = 0; } } /* one stutter is not a jump in time */ else { this.odd = 0; this.off += gap * .04; } return this.off; }
   heard(perf) { if (this.off === null) this.tick(perf); return perf / 1000 + this.off; }
   /** From this audio time on, the song is at `song` and moves at `rate`. */
   mark(ac, song, rate = 1) { this.marks = this.marks.filter(m => m.ac < ac); this.marks.push({ ac, song, rate }); if (this.marks.length > 60) this.marks.shift(); this.rate = rate; }

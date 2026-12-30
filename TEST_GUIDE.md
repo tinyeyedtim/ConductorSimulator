@@ -1,4 +1,4 @@
-# Test guide, version 0.1.0
+# Test guide, version 0.1.1
 
 ## Try this first
 
@@ -21,6 +21,16 @@
 | Accent (Maestro) | A harder swipe | Right trigger | Shift with an arrow |
 | Pause | Hold the top button for a second | Menu button | Esc |
 
+## On an Xbox
+
+1. Open the Edge app and go to the game's address.
+2. Hold the **Menu** button and choose **Use game controls**, so the stick stops being a mouse. To get out of it later, hold Menu again.
+3. Press A. If nothing happens, or the page is blank, tell me exactly what you see.
+
+## On a phone by itself
+
+Hold it sideways. The left half of the screen is your left hand, the right half is the baton. You do not have to touch the arrows themselves.
+
 ## Tell me, in this order
 
 1. Does flicking the beat feel good?
@@ -35,7 +45,7 @@ The **Report** button (in Pause and after a song) writes down the numbers for yo
 
 ## Your own songs
 
-**Songs**, then **Add your own**. It opens song packs (.conductor), MIDI and MusicXML. They stay on your device. A plain MP3 has to go through the song prep tool on the PC first.
+**Songs**, then **Add your own**. It opens song packs (.conductor), MIDI and MusicXML. They stay on your device. On the PC that made them, **Send my songs to another screen** passes them to an Xbox, TV or phone. A plain MP3 has to go through the song prep tool on the PC first.
 
 ## Not finished
 
@@ -47,5 +57,6 @@ The **Report** button (in Pause and after a song) writes down the numbers for yo
 
 - A real iPhone or Android phone. The phone page was tested in a simulated phone, over the real connection service.
 - A real controller. Tested with a pretend one.
+- A real Xbox. Tested with a browser that only pretends to be one.
 - A real TV, Safari and Firefox.
 - How it sounds to a person. The pitch, timing and loudness of every instrument were measured, not heard.

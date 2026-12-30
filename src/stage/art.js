@@ -195,7 +195,8 @@ function hall(x, T) {
 }
 
 /* ---------- the stage: the hall is drawn once, players are kept as small pictures ---------- */
-export const FRAMES = 8; const GUEST = new Set(['piano', 'guitar', 'bassguitar', 'sax', 'kit']); const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+export const FRAMES = 8; const GUEST = new Set(['piano', 'guitar', 'bassguitar', 'sax', 'kit']); const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; MADE.push(c); return c; };
+const MADE = []; /** Gives the memory of every theater drawing back at once. Only safe when no Stage is in use. */ export const freeAll = () => { for (const c of MADE.splice(0)) c.width = c.height = 0; };
 export class Stage {
   constructor(look, res = 1) { this.T = LOOKS[look]; this.res = res; this.cache = new Map(); this.seats = SEATS.filter(s => !GUEST.has(s.sec)); const c = this.back = canvas(W * res, H * res), x = c.getContext('2d'); x.scale(res, res); hall(x, this.T); }
   sprite(s, f, lit, mood) {
