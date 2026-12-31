@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1, 30 December 2026
+- A test page for conducting with your arms in front of a camera: `camera.html`. It warms you up, measures how well the camera follows, then plays The Brass Gate with fewer, bigger notes.
+- The camera can be on the device you play on, or a phone can watch you while you play on a TV or PC.
+- Hold notes with closed fists or with a raised hand.
+- The camera picture stays on the device. The page is locked so it can only talk to its own site and the phone link.
+- The game itself is unchanged. Touch, controller and keyboard work as before.
+
 ## 0.2.0, 30 December 2026
 - New way to play: the flow. Each hand has its own lane, and the lanes bend through the room toward the section that plays next.
 - When the music moves on, one hand often stays and holds the old section while the other goes ahead and brings in the new one. Then they meet. Sometimes both hands jump together.

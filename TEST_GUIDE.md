@@ -1,4 +1,4 @@
-# Test guide, version 0.2.0
+# Test guide, version 0.2.1
 
 ## Try this first
 
@@ -28,6 +28,17 @@ What I would like to know:
 5. Does the turning view feel good, or make you dizzy? (Settings, "Less motion" keeps it still.)
 
 Recordings where mostly one section plays have fewer real changes. There the game makes short visits to other sections that are really playing.
+
+## Try this: conduct with your arms
+
+A test page of its own, so nothing in the game changes: add **camera.html** to the end of the game's address. It takes about four minutes, and the first time it downloads about 25 MB, so use Wi-Fi.
+
+1. **On this device:** stand the phone or tablet up at chest height, with light falling on you. Or press **Use my phone as the camera** on a TV or PC and point your phone at the square.
+2. Choose **Fists** or **Raised hand** for long notes, and allow the camera.
+3. Step back until your head, shoulders and both hands are in the picture. Raise both hands to start each part.
+4. At the end, press **Copy the report** and send it to me, with a word on how it felt.
+
+Try both fists and raised hand if you can. I would like to know which feels better, how far away you stood, and whether you could still see the notes.
 
 ## Controls in Classic
 
@@ -80,6 +91,7 @@ The **Report** button (in Pause and after a song) writes down the numbers for yo
 
 ## Not tested on real hardware
 
+- The camera page with a real person. It was tested with moving photos of a person, on a fast PC.
 - A real iPhone or Android phone. The phone page was tested in a simulated phone, over the real connection service.
 - A real controller. Tested with a pretend one.
 - A real Xbox. Tested with a browser that only pretends to be one.

@@ -25,6 +25,7 @@ Changes to these ten: long pieces are cut to their famous part, the volume is ev
 |---|---|---|---|
 | MuseScore General (instrument sounds) | S. Christian Collins, Frank Wen, Michael Cowgill and others | MIT, full text in `public/sound/SOUNDFONT_LICENSE.md` | ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General |
 | spessasynth_lib (plays the sounds) | spessasus | Apache 2.0 | github.com/spessasus/spessasynth_lib |
+| MediaPipe Tasks Vision, with its hand and pose models (finds your arms on the camera test page) | Google | Apache 2.0, full text and notices in `public/camera` | github.com/google-ai-edge/mediapipe |
 | PeerJS (phone link) | PeerJS contributors | MIT | github.com/peers/peerjs |
 | qrcode-generator | Kazuhiko Arase | MIT | github.com/kazuhikoarase/qrcode-generator |
 | fflate (opens zip files) | Arjun Barrett | MIT | github.com/101arrowz/fflate |

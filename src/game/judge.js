@@ -59,3 +59,14 @@ export class FlowJudge extends Judge {
   }
   get done() { return this.next >= this.ev.length && !this.holds.left && !this.holds.right; }
 }
+/** Arms in the air. A hand swinging back is not a mistake, and a hand that was already closed still counts. */
+export class ArmsJudge extends FlowJudge {
+  constructor(events, o, windows) { super(events, { ...o, level: 'Easy' }); this.win = { ...windows }; this.shut = { left: null, right: null }; this.seen = new Map; this.wrong = 0; }
+  input(g, t) {
+    const h = g.hand; if (g.type === 'release') { this.shut[h] = null; this.end(h, t); return null; } if (g.type === 'press') { this.shut[h] = t; return this.grab(h, t, this.find(h, ['sustain'], t)); } if (g.type !== 'beat' && g.type !== 'cue') return null;
+    const dir = g.way || g.dir; let b = null, bd = 9; for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i], d = Math.abs(t - e.t); if (e.t - t > this.win.good) break; if (e.g || e.hand !== h || d > this.win.good) continue; if (e.kind !== 'beat' && e.kind !== 'cue') continue; if (e.dir !== dir) { this.seen.set(e, 1); continue; } if (d < bd) { b = e; bd = d; } } return b && this.give(b, this.rate(t - b.t), t - b.t);
+  }
+  grab(h, t, e, late) { if (!e || this.holds[h]) return null; this.give(e, late ? 'great' : this.rate(Math.max(0, t - e.t)) /* a hand that is early and stays is right */, late ? null : t - e.t); this.holds[h] = { e, T: 'cam', from: t }; this.onHold(e, true); return e; }
+  tick(t) { for (const h of ['left', 'right']) if (this.shut[h] !== null && !this.holds[h]) { const e = this.find(h, ['sustain'], t); if (e && t >= e.t) this.grab(h, t, e, true); }
+    for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (t - e.t <= this.win.good + this.grace) break; if (!e.g && this.seen.has(e)) { this.wrong++; this.give(e, 'good', null); } } super.tick(t); }
+}
