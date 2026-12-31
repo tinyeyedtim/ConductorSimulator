@@ -10,6 +10,16 @@
 | Beethoven, Symphony No. 3 "Eroica", Scherzo | Czech National Symphony Orchestra | CC0 1.0 | Musopen, archive.org/details/MusopenKickstarterRecordings |
 | Grieg, Peer Gynt: Morning, and In the Hall of the Mountain King | Czech National Symphony Orchestra | CC0 1.0 | same |
 | Mozart, The Marriage of Figaro, overture | Czech National Symphony Orchestra | CC0 1.0 | same |
+| Mozart, Symphony No. 40, first movement; Smetana, The Moldau (first five minutes) | Czech National Symphony Orchestra | Public domain (Musopen) | archive.org/details/MusopenCollectionAsFlac |
+| Holst, The Planets: Mars (first part) and Jupiter (first part), recorded 1998 | United States Air Force Heritage of America Band | Public domain, a work of the U.S. government | opengameart.org/content/holst-the-planets-suite |
+| Rossini, William Tell overture (the finale), recorded 2000 | United States Marine Band, director Timothy Foley | Public domain, a work of the U.S. government | commons.wikimedia.org, "Gioachino Rossini, William Tell Overture (military band version, 2000).ogg" |
+| Johann Strauss I, Radetzky March, recorded 1992 | United States Marine Band, conductor John R. Bourgeois | Public domain, a work of the U.S. government | commons.wikimedia.org, "Radetzky March.ogg" |
+| Tchaikovsky, 1812 Overture (the finale) | Skidmore College Orchestra | Public domain (Musopen) | commons.wikimedia.org, "Pyotr Ilyich Tchaikovsky - 1812 overture.ogg" |
+| Bizet, Carmen, prelude to act 1 | Not named by Musopen | CC0 1.0 | commons.wikimedia.org, "Carmen - Prelude to Act 1.ogg" |
+| Wagner, Ride of the Valkyries (2022) | Conducted by Philip Milman (pmmusic.pro), funded by Ludwig and Schlatt | CC BY 3.0, creativecommons.org/licenses/by/3.0 | youtube.com/watch?v=uNkRW_9pHRQ |
+| Handel, Messiah: Hallelujah | MIT Concert Choir, directed by William C. Cutter | CC BY-SA 2.0, creativecommons.org/licenses/by-sa/2.0. Our copy and its notes stay under the same license. | commons.wikimedia.org, "Handel - messiah - 44 hallelujah.ogg" |
+
+Changes to these ten: long pieces are cut to their famous part, the volume is evened out, and they are saved as smaller files.
 
 | What | Made by | License | Where it is from |
 |---|---|---|---|

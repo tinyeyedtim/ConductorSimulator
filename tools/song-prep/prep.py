@@ -25,6 +25,9 @@ STRINGS = {"string_ensemble", "synth_strings", "synth_pad"}
 CHOIR_SHARE = 0.10  # Tim's rule: under 10% singing means no choir.
 
 
+# A military band has clarinets where an orchestra has violins. The listener does not know which one it hears.
+BAND = {"violin1": "clarinet", "violin2": "clarinet", "viola": "clarinet", "cello": "bassoon", "bass": "tuba", "harp": None}
+
 INVENTED = {"piano", "guitar", "bassguitar", "sax"}  # an orchestra has none of these; the listener makes them up from harps and drums
 
 GM = [(8, "acoustic_piano"), (16, "chromatic_percussion"), (24, "organ"), (26, "acoustic_guitar"), (29, "clean_electric_guitar"), (32, "distorted_electric_guitar"), (33, "acoustic_bass"), (40, "electric_bass"),
@@ -198,7 +201,7 @@ def find_notes_open(y, work):
     return sorted(res)
 
 
-def seat_notes(raw, voice, loud, guests=False):
+def seat_notes(raw, voice, loud, guests=False, led=False):
     """Gives every note a chair. Singing the listener heard where nobody sings goes to the violins."""
     out, moved, unknown, unsure = [], 0, {}, 0
     choir = voice["share"] >= CHOIR_SHARE
@@ -215,6 +218,8 @@ def seat_notes(raw, voice, loud, guests=False):
             a, b = int(t * 20), int((t + d) * 20) + 1
             if not choir or max(env[a:b] or [0]) < 0.1:
                 s, moved = seat("string_ensemble", p), moved + 1
+        if led and choir and s == "violin1" and p <= 81 and max(env[max(0, int(t * 20)):int(t * 20) + 4] or [0]) >= 0.3:
+            s = "choir"  # the violins double the singers: while they sing, the tune is theirs
         v = loud[min(len(loud) - 1, int((t + 0.05) * 20))] if loud else 0.6
         out.append((t, d, p, s, int(45 + 70 * min(1, v) ** 0.6)))
     return out, choir, moved, unknown, unsure
@@ -238,11 +243,15 @@ def midi(notes):
     return b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), 960) + b"".join(b"MTrk" + struct.pack(">I", len(t)) + t for t in tracks)
 
 
-def pack(path, title, y, beats, voice, raw, guests=False):
+def pack(path, title, y, beats, voice, raw, guests=False, band=False, bar=0, led=False):
     loud = rms(y, 20)
     loud = [round(float(v), 3) for v in np.convolve(loud, np.ones(9) / 9, "same") / (np.percentile(loud, 98) + 1e-9)]
     b, bars, doubt = tidy_beats(beats["beats"], beats["downs"])
-    notes, choir, moved, unknown, unsure = seat_notes(raw, voice, loud, guests)
+    if bar:
+        bars = [{"b": i, "n": min(bar, len(b) - i)} for i in range(0, len(b), bar)]
+    notes, choir, moved, unknown, unsure = seat_notes(raw, voice, loud, guests, led)
+    if band:
+        notes = [[*n[:3], BAND.get(n[3], n[3]), *n[4:]] for n in notes if BAND.get(n[3], n[3])]
     heard = {}
     for n in notes:
         heard[n[3]] = heard.get(n[3], 0) + 1
@@ -274,6 +283,10 @@ def main():
     a.add_argument("--out", type=Path, default=HERE.parent.parent / "songs-private")
     a.add_argument("--model", default="yourmt3", help="yourmt3 (open), or medium / large (MuScriptor, needs its license accepted)")
     a.add_argument("--piano", action="store_true", help="this recording really has a piano, guitar or saxophone")
+    a.add_argument("--band", action="store_true", help="a military or wind band: no violins")
+    a.add_argument("--choir", action="store_true", help="the choir leads this piece, and the violins double it")
+    a.add_argument("--bar", type=int, default=0, help="beats in a bar, if you know it and beat one is the first beat heard")
+    a.add_argument("--speed", type=float, help="beats a minute, if you know it: keeps the beat steady")
     a = a.parse_args()
     for path in a.files:
         name = "".join(c for c in path.stem if c.isalnum() or c in " -").strip()
@@ -289,9 +302,12 @@ def main():
                 f.write_text(json.dumps(make()))
             return json.loads(f.read_text())
         beats = step("finding the beat", "beats.json", lambda: find_beats(y))
+        if a.speed:
+            import steady
+            beats = {**beats, "beats": [float(v) for v in steady.follow(path, beats["beats"], a.speed)]}
         voice = step("listening for singing", "voice.json", lambda: find_voice(y, work))
         raw = step("naming the instruments", f"notes-{a.model}.json", lambda: find_notes_open(y, work) if a.model == "yourmt3" else find_notes(path, a.model))
-        data, heard, report = pack(path, name, y, beats, voice, raw, a.piano)
+        data, heard, report = pack(path, name, y, beats, voice, raw, a.piano, a.band, a.bar, a.choir)
         (a.out / f"{name}.conductor").write_bytes(data)
         print("  heard:", ", ".join(f"{k} {v}" for k, v in heard.items()))
         for r in report:

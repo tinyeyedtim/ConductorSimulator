@@ -1,4 +1,4 @@
-# Test guide, version 0.1.4
+# Test guide, version 0.1.5
 
 ## Try this first
 
@@ -23,7 +23,7 @@
 
 ## The real recordings
 
-Five songs are real orchestras. A computer wrote down who plays what, and it makes mistakes: it hears violins well, and brass, drums and harp badly. Tell me the song and the time when an arrow feels off the beat, or when the lane names the wrong instrument.
+Fifteen songs are real recordings. Mars, Jupiter, William Tell and Radetzky are played by military bands, which have few or no violins. A computer wrote down who plays what, and it makes mistakes: it hears violins well, and brass, drums and harp badly. Tell me the song and the time when an arrow feels off the beat, or when the lane names the wrong instrument.
 
 ## On an Xbox
 

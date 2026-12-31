@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5, 30 December 2026
+- Ten more real recordings that anyone may share: Holst's Mars and Jupiter, Ride of the Valkyries, the William Tell gallop, the 1812 finale, Hallelujah with its choir, the Carmen prelude, Mozart's 40th, The Moldau and the Radetzky March.
+- When a choir sings, the lane now follows the choir, even when the violins play the same tune.
+- Upright phones: tap a song and the page slides down to its Conduct button.
+- Song prep: a steadier beat when the speed is known, and the right instruments for military bands.
+
 ## 0.1.4, 30 December 2026
 - Phones and tablets: the two lanes sit side by side and fill the screen, the notes are bigger again, and the line where you hit them is near the bottom. The hands are small and out of the way.
 
