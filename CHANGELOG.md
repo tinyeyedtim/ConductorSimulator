@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3, 30 December 2026
+- Phones and tablets: notes are big and close. The picture fills the whole screen, upright or sideways, and the roads are wider. Touch works everywhere on it.
+- A new app picture: a small theater with a baton.
+- The first hit of a song no longer stutters. Every effect is prepared while the song loads.
+- Settings has "Notes: Normal or Big and close", for TVs and computers too.
+
 ## 0.1.2, 30 December 2026
 - Five real orchestra recordings that anyone may share: Beethoven's Fifth and the Eroica Scherzo, Grieg's Mountain King and Morning, Mozart's Figaro. Each one downloads when you pick it.
 - Song prep can now name instruments with an open program that needs no login, and listens to a choir on its own.

@@ -1,4 +1,4 @@
-# Test guide, version 0.1.2
+# Test guide, version 0.1.3
 
 ## Try this first
 
@@ -33,7 +33,7 @@ Five songs are real orchestras. A computer wrote down who plays what, and it mak
 
 ## On a phone by itself
 
-Hold it sideways. The left half of the screen is your left hand, the right half is the baton. You do not have to touch the arrows themselves.
+Hold it upright or sideways, whichever you see best. The left half of the screen is your left hand, the right half is the baton. You do not have to touch the arrows themselves.
 
 ## Tell me, in this order
 
