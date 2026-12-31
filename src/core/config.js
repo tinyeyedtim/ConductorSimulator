@@ -13,4 +13,4 @@ export const C = {
   choirShare: .10,                                               // Tim's rule: less singing than this means no choir
   lookahead: .12, leadBeats: { Easy: 1.35, Medium: 1.15, Hard: 1, Maestro: .85 }, approach: 2.3, // seconds a note is on the road
 };
-export const LEVELS = ['Easy', 'Medium', 'Hard', 'Maestro'], VERSION = '0.1.0';
+export const LEVELS = ['Easy', 'Medium', 'Hard', 'Maestro'];

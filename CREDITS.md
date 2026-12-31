@@ -1,6 +1,15 @@
 # Credits
 
-**The three songs** ("Snow on the Podium", "The Brass Gate", "The Whole Building Shakes") and all artwork were made for this game.
+**The three game songs** ("Snow on the Podium", "The Brass Gate", "The Whole Building Shakes") and all artwork were made for this game.
+
+**The recordings.** The music is old enough to belong to everyone. The recordings are shared by the people who made them. Changes: made smaller for the web, and the notes were written down by a computer.
+
+| Recording | Played by | License | Where it is from |
+|---|---|---|---|
+| Beethoven, Symphony No. 5, first movement (2002) | Fulda Symphonic Orchestra, conductor Simon Schindler | EFF Open Audio License, version 1. Our copy and its notes stay under the same license, and the author tags stay in the file. | commons.wikimedia.org, "Ludwig van Beethoven - Symphonie 5 c-moll - 1. Allegro con brio.ogg" |
+| Beethoven, Symphony No. 3 "Eroica", Scherzo | Czech National Symphony Orchestra | CC0 1.0 | Musopen, archive.org/details/MusopenKickstarterRecordings |
+| Grieg, Peer Gynt: Morning, and In the Hall of the Mountain King | Czech National Symphony Orchestra | CC0 1.0 | same |
+| Mozart, The Marriage of Figaro, overture | Czech National Symphony Orchestra | CC0 1.0 | same |
 
 | What | Made by | License | Where it is from |
 |---|---|---|---|

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2, 30 December 2026
+- Five real orchestra recordings that anyone may share: Beethoven's Fifth and the Eroica Scherzo, Grieg's Mountain King and Morning, Mozart's Figaro. Each one downloads when you pick it.
+- Song prep can now name instruments with an open program that needs no login, and listens to a choir on its own.
+
 ## 0.1.1, 30 December 2026
 - Touch: the whole screen listens now, not just the picture. Gentle left-thumb swipes count. The game goes full screen and sideways where the phone allows it.
 - Lesson messages shrink to one line after five seconds. Tap one to read it again. They match what you are playing with.

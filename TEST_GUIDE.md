@@ -1,4 +1,4 @@
-# Test guide, version 0.1.1
+# Test guide, version 0.1.2
 
 ## Try this first
 
@@ -20,6 +20,10 @@
 | Stop | Left thumb, swipe down | Left stick down | S |
 | Accent (Maestro) | A harder swipe | Right trigger | Shift with an arrow |
 | Pause | Hold the top button for a second | Menu button | Esc |
+
+## The real recordings
+
+Five songs are real orchestras. A computer wrote down who plays what, and it makes mistakes: it hears violins well, and brass, drums and harp badly. Tell me the song and the time when an arrow feels off the beat, or when the lane names the wrong instrument.
 
 ## On an Xbox
 

@@ -1,6 +1,6 @@
 """Turns a recording into a .conductor song pack. Everything happens on this PC.
 
-    prep.py song.mp3 [more.mp3 ...] [--out FOLDER] [--model medium]
+    prep.py song.mp3 [more.mp3 ...] [--out FOLDER] [--model yourmt3] [--piano]
 
 Steps, each kept so a second run is quick: beats, singing, instruments, pack.
 """
@@ -23,6 +23,19 @@ SEAT = {
 }
 STRINGS = {"string_ensemble", "synth_strings", "synth_pad"}
 CHOIR_SHARE = 0.10  # Tim's rule: under 10% singing means no choir.
+
+
+INVENTED = {"piano", "guitar", "bassguitar", "sax"}  # an orchestra has none of these; the listener makes them up from harps and drums
+
+GM = [(8, "acoustic_piano"), (16, "chromatic_percussion"), (24, "organ"), (26, "acoustic_guitar"), (29, "clean_electric_guitar"), (32, "distorted_electric_guitar"), (33, "acoustic_bass"), (40, "electric_bass"),
+      (41, "violin"), (42, "viola"), (43, "cello"), (44, "contrabass"), (46, "string_ensemble"), (47, "orchestral_harp"), (48, "timpani"), (52, "string_ensemble"), (55, "voice"), (56, "orchestra_hit"), (57, "trumpet"),
+      (58, "trombone"), (59, "tuba"), (60, "trumpet"), (61, "french_horn"), (64, "brass_section"), (66, "soprano_and_alto_sax"), (67, "tenor_sax"), (68, "baritone_sax"), (69, "oboe"), (70, "english_horn"),
+      (71, "bassoon"), (72, "clarinet"), (80, "flutes"), (88, "synth_lead"), (96, "synth_pad"), (100, "chromatic_percussion"), (102, "voice"), (129, "drums")]
+
+
+def program_name(p):
+    """The name for a General MIDI number, in the same words MuScriptor uses."""
+    return next((n for top, n in GM if p < top), "drums")
 
 
 def seat(name, pitch):
@@ -97,13 +110,21 @@ def device():
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
+def save16(y, wav):
+    """One channel at 16 kHz, the way the listener wants it."""
+    ff = next(iter(HERE.glob("bin/ffmpeg*")), "ffmpeg")
+    r = subprocess.run([str(ff), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-ac", "1", "-ar", "16000", str(wav)], input=y.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode:
+        raise SystemExit(r.stderr.decode(errors="replace"))
+
+
 def rms(y, per):
     k = SR // per
     n = len(y) // k
     return np.sqrt((y[: n * k].reshape(n, -1) ** 2).mean(1))
 
 
-def find_voice(y):
+def find_voice(y, work):
     """How loud the singing is, 20 times a second, and how much of the song is sung."""
     import torch
     from demucs.apply import apply_model
@@ -118,6 +139,9 @@ def find_voice(y):
     V, A = rms(v, 1), rms(y, 1)
     n = min(len(V), len(A))
     on = (V[:n] / (A[:n] + 1e-6) > 0.3) & (V[:n] > 0.01)
+    if on.mean() >= CHOIR_SHARE:  # a choir song: the singers and the orchestra are listened to separately
+        save16(v, work / "singing.wav")
+        save16(y[: len(v)] - v[: len(y)], work / "orchestra.wav")
     env = rms(v, 20) * np.repeat(on, 20)[: len(rms(v, 20))] if n * 20 >= len(rms(v, 20)) else rms(v, 20)[: n * 20] * np.repeat(on, 20)
     return {"share": float(on.mean()), "env": [round(float(e), 3) for e in env / (np.percentile(env[env > 0], 95) if (env > 0).any() else 1)]}
 
@@ -146,9 +170,37 @@ def find_notes(path, model):
     return sorted(notes)
 
 
-def seat_notes(raw, voice, loud):
+def find_notes_open(y, work):
+    """YourMT3: open and free, needs no login. Runs with its own Python because it needs older libraries."""
+    import gc, torch
+    gc.collect(); torch.cuda.empty_cache()  # hand the graphics memory over: two at once on 8 GB slows everything to a crawl
+    if (work / "singing.wav").exists():
+        jobs = [(work / "orchestra.wav", "orchestra"), (work / "singing.wav", "singing")]
+    else:
+        save16(y, work / "mono16.wav")
+        jobs = [(work / "mono16.wav", "all")]
+    res = []
+    for wav, part in jobs:
+        out = work / f"mt3-{part}.json"
+        r = subprocess.run([str(HERE / ".venv-mt3/Scripts/python.exe"), str(HERE / "mt3.py"), str(wav), str(out)], capture_output=True, text=True, encoding="utf8", errors="replace")
+        if r.returncode:
+            raise SystemExit("The instrument listener stopped.\n" + r.stderr[-1500:])
+        for t, d, p, g in json.loads(out.read_text()):
+            name = program_name(g)
+            if part == "singing":
+                if name == "drums":
+                    continue
+                name = "voice"
+            elif part == "orchestra" and name == "voice":
+                name = "string_ensemble"  # the singers were taken out of this one
+            res.append([t, d, p, name])
+        wav.unlink()
+    return sorted(res)
+
+
+def seat_notes(raw, voice, loud, guests=False):
     """Gives every note a chair. Singing the listener heard where nobody sings goes to the violins."""
-    out, moved, unknown = [], 0, {}
+    out, moved, unknown, unsure = [], 0, {}, 0
     choir = voice["share"] >= CHOIR_SHARE
     env = voice["env"]
     for t, d, p, name in raw:
@@ -156,13 +208,16 @@ def seat_notes(raw, voice, loud):
         if s is None:
             unknown[name] = unknown.get(name, 0) + 1
             continue
+        if s in INVENTED and not guests:
+            unsure += 1
+            continue
         if s == "choir":
             a, b = int(t * 20), int((t + d) * 20) + 1
             if not choir or max(env[a:b] or [0]) < 0.1:
                 s, moved = seat("string_ensemble", p), moved + 1
         v = loud[min(len(loud) - 1, int((t + 0.05) * 20))] if loud else 0.6
         out.append((t, d, p, s, int(45 + 70 * min(1, v) ** 0.6)))
-    return out, choir, moved, unknown
+    return out, choir, moved, unknown, unsure
 
 
 def midi(notes):
@@ -183,11 +238,11 @@ def midi(notes):
     return b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), 960) + b"".join(b"MTrk" + struct.pack(">I", len(t)) + t for t in tracks)
 
 
-def pack(path, title, y, beats, voice, raw):
+def pack(path, title, y, beats, voice, raw, guests=False):
     loud = rms(y, 20)
     loud = [round(float(v), 3) for v in np.convolve(loud, np.ones(9) / 9, "same") / (np.percentile(loud, 98) + 1e-9)]
     b, bars, doubt = tidy_beats(beats["beats"], beats["downs"])
-    notes, choir, moved, unknown = seat_notes(raw, voice, loud)
+    notes, choir, moved, unknown, unsure = seat_notes(raw, voice, loud, guests)
     heard = {}
     for n in notes:
         heard[n[3]] = heard.get(n[3], 0) + 1
@@ -197,6 +252,8 @@ def pack(path, title, y, beats, voice, raw):
         report.append(f"The beat was hard to find in about {round(doubt * 100)}% of the song. Conduct along fixes it.")
     if moved > 20:
         report.append(f"{moved} notes sounded like singing where nobody sings. The strings play them.")
+    if unsure:
+        report.append(f"{unsure} notes had no sure instrument, so no lane shows them. You still hear them in the recording.")
     if unknown:
         report.append("No seat for: " + ", ".join(unknown))
     secs = len(y) / SR
@@ -215,7 +272,8 @@ def main():
     a = argparse.ArgumentParser(description="Turn recordings into song packs for Conductor Simulator.")
     a.add_argument("files", nargs="+", type=Path)
     a.add_argument("--out", type=Path, default=HERE.parent.parent / "songs-private")
-    a.add_argument("--model", default="medium")
+    a.add_argument("--model", default="yourmt3", help="yourmt3 (open), or medium / large (MuScriptor, needs its license accepted)")
+    a.add_argument("--piano", action="store_true", help="this recording really has a piano, guitar or saxophone")
     a = a.parse_args()
     for path in a.files:
         name = "".join(c for c in path.stem if c.isalnum() or c in " -").strip()
@@ -231,9 +289,9 @@ def main():
                 f.write_text(json.dumps(make()))
             return json.loads(f.read_text())
         beats = step("finding the beat", "beats.json", lambda: find_beats(y))
-        voice = step("listening for singing", "voice.json", lambda: find_voice(y))
-        raw = step("naming the instruments", f"notes-{a.model}.json", lambda: find_notes(path, a.model))
-        data, heard, report = pack(path, name, y, beats, voice, raw)
+        voice = step("listening for singing", "voice.json", lambda: find_voice(y, work))
+        raw = step("naming the instruments", f"notes-{a.model}.json", lambda: find_notes_open(y, work) if a.model == "yourmt3" else find_notes(path, a.model))
+        data, heard, report = pack(path, name, y, beats, voice, raw, a.piano)
         (a.out / f"{name}.conductor").write_bytes(data)
         print("  heard:", ", ".join(f"{k} {v}" for k, v in heard.items()))
         for r in report:

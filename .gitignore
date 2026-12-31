@@ -14,6 +14,7 @@
 *.pem
 *.key
 *.mp3
+!/public/open/*.mp3
 *.wav
 *.flac
 *.conductor
@@ -32,3 +33,5 @@ __pycache__/
 *.exe
 /.npmrc
 /PLAY ON THIS PC.bat
+/tools/song-prep/.venv-mt3/
+/mockups/js/_*
