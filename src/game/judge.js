@@ -59,14 +59,31 @@ export class FlowJudge extends Judge {
   }
   get done() { return this.next >= this.ev.length && !this.holds.left && !this.holds.right; }
 }
-/** Arms in the air. A hand swinging back is not a mistake, and a hand that was already closed still counts. */
-export class ArmsJudge extends FlowJudge {
-  constructor(events, o, windows) { super(events, { ...o, level: 'Easy' }); this.win = { ...windows }; this.shut = { left: null, right: null }; this.seen = new Map; this.wrong = 0; }
+/** Arms in the air. The right hand keeps the beat, the left hand leads. A hand swinging back is not a mistake, and it may be corrected a moment later. */
+const TURN = { down: 90, up: -90, left: 180, right: 0, upleft: -135, upright: -45 };
+export class ArmsJudge extends Judge {
+  constructor(events, o, windows) { super(events, { level: 'Medium', ...o }); this.win = { ...windows }; this.shut = null; this.seen = new Map; this.wrong = 0; this.track = []; this.travel = 0; }
+  /** Did a move go toward dir, give or take room degrees? */
+  toward(g, dir, room) { const a = g.ang ?? TURN[g.way || g.dir], d = Math.abs(((a - TURN[dir]) % 360 + 540) % 360 - 180); return d <= room; }
+  /** The nearest one that is free, or that this move may still improve. */
+  close(hand, kinds, t, ok = () => true) { let b = null, bd = 9; for (let i = Math.max(0, this.next - 4); i < this.ev.length; i++) { const e = this.ev[i], d = Math.abs(t - e.t); if (e.t - t > this.win.good) break; if (e.hand !== hand || d > this.win.good || !kinds.includes(e.kind) || e.g === 'miss' || !ok(e)) continue; if (d < bd) { b = e; bd = d; } } return b; }
   input(g, t) {
-    const h = g.hand; if (g.type === 'release') { this.shut[h] = null; this.end(h, t); return null; } if (g.type === 'press') { this.shut[h] = t; return this.grab(h, t, this.find(h, ['sustain'], t)); } if (g.type !== 'beat' && g.type !== 'cue') return null;
-    const dir = g.way || g.dir; let b = null, bd = 9; for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i], d = Math.abs(t - e.t); if (e.t - t > this.win.good) break; if (e.g || e.hand !== h || d > this.win.good) continue; if (e.kind !== 'beat' && e.kind !== 'cue') continue; if (e.dir !== dir) { this.seen.set(e, 1); continue; } if (d < bd) { b = e; bd = d; } } return b && this.give(b, this.rate(t - b.t), t - b.t);
+    if (g.hand === 'right') { if (g.type !== 'beat') return null; const e = this.close('right', ['beat'], t); if (!e) return null; const on = this.toward(g, e.dir, 60), q0 = this.rate(t - e.t), q = on ? q0 : this.toward(g, 'down', 40) && q0 === 'perfect' ? 'great' : this.toward(g, 'down', 40) ? q0 : 'good'; /* a plain downbeat on every beat is a real way to conduct */ if (!on && !e.g) this.wrong++; if (e.g) { if (on) this.better(e, t); return null; } return this.give(e, q, on ? t - e.t : null); }
+    if (g.type === 'press') { this.shut = t; const e = this.find('left', ['sustain'], t); if (e) return this.grab(t, e); const late = this.ev.find(e => e.kind === 'sustain' && !e.g && t > e.t && t < e.t + this.patience(e)); return late ? this.grab(t, late, 'good') : this.stopAt(t); }
+    if (g.type === 'release') { this.shut = null; if (this.hold?.e.kind === 'sustain') this.finish(t); return this.stopAt(t); }
+    if (g.type !== 'beat' && g.type !== 'cue') return null; const c = this.close('left', ['cue'], t, e => !e.g); if (c && !this.toward(g, c.dir, 70)) this.seen.set(c, 1); else if (c) return this.give(c, this.rate(t - c.t), t - c.t); return this.toward(g, 'down', 50) ? this.stopAt(t) : null;
   }
-  grab(h, t, e, late) { if (!e || this.holds[h]) return null; this.give(e, late ? 'great' : this.rate(Math.max(0, t - e.t)) /* a hand that is early and stays is right */, late ? null : t - e.t); this.holds[h] = { e, T: 'cam', from: t }; this.onHold(e, true); return e; }
-  tick(t) { for (const h of ['left', 'right']) if (this.shut[h] !== null && !this.holds[h]) { const e = this.find(h, ['sustain'], t); if (e && t >= e.t) this.grab(h, t, e, true); }
-    for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (t - e.t <= this.win.good + this.grace) break; if (!e.g && this.seen.has(e)) { this.wrong++; this.give(e, 'good', null); } } super.tick(t); }
+  /** A long note can still be caught a while after it began. */
+  patience(e) { return Math.max(this.win.good, e.dur * (e.kind === 'swell' ? .75 : e.kind === 'sustain' ? .6 : 0)); }
+  /** Silence: sweep down, close the hand, or open it. All three are what conductors do. */
+  stopAt(t) { const e = this.close('left', ['cutoff'], t, e => !e.g); return e && this.give(e, this.rate(t - e.t), t - e.t); }
+  grab(t, e, late) { if (this.hold) this.finish(t); this.give(e, late === 'good' ? late : late ? 'great' : this.rate(Math.max(0, t - e.t)) /* a hand that is early and stays is right */, late ? null : t - e.t); this.hold = { e, from: t, touch: 'cam', way: null, good: 0, last: t }; this.onHold(e, true); return e; }
+  /** Where the left hand is, in palms, y down. Raising it slowly is louder, lowering it is softer, and the orchestra follows. */
+  at(y, t) { this.track.push([t, y]); while (this.track[0][0] < t - 8) this.track.shift(); const e = this.swelling(t); if (!e) return; const s = e.down ? 1 : -1, P = this.track.filter(p => p[0] >= e.t - .35); if (!P.length) return; const from = P.reduce((m, p) => p[0] <= e.t + .4 || !e.g ? (s * p[1] < s * m ? p[1] : m) : m, P[0][1]), go = s * (y - from); this.travel = Math.max(0, Math.min(1, go / 3)); if (!e.g && go > .55 && t >= e.t - .1) { const d = t - e.t; this.give(e, d < .55 ? 'perfect' : d < .9 ? 'great' : 'good', null); this.hold = { e, from: t, touch: 'cam', way: null, good: 0, last: t, far: 0 }; this.onHold(e, true); } if (this.hold?.e === e) this.hold.far = Math.max(this.hold.far, go / 2.5); }
+  swelling(t) { if (this.hold?.e.kind === 'swell') return this.hold.e; for (let i = this.next; i < this.ev.length && this.ev[i].t < t + .2; i++) { const e = this.ev[i]; if (e.kind === 'swell' && !e.g && t < e.t + e.dur * .75) return e; } return null; }
+  finish(t) { const h = this.hold; if (h?.e.kind !== 'swell') return super.finish(t); this.hold = null; const f = Math.min(1, h.far); h.e.held = f; this.score += Math.round(C.holdBonus * f * this.mult); this.onHold(h.e, false, f); }
+  tick(t) {
+    if (this.shut !== null && !this.hold) { const e = this.find('left', ['sustain'], t); if (e && t >= e.t) this.grab(t, e, true); } const h = this.hold; if (h && t >= h.e.t + h.e.dur) this.finish(h.e.t + h.e.dur);
+    for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (e.t > t) break; if (!e.g && t - e.t > this.patience(e) + this.grace) { if (this.seen.has(e)) this.wrong++; this.give(e, this.seen.has(e) ? 'good' : 'miss', null); } if (e.g && i === this.next) this.next++; }
+  }
 }

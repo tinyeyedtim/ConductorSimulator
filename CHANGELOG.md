@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0, 31 December 2026
+- Conducting with a camera works like real conducting now. The right hand keeps the beat the whole time: down, left, right, up. The left hand brings sections in, holds, swells, softens and stops them.
+- Raise your left hand slowly and that section gets louder, lower it and it gets softer. In the three songs made for the game you hear it happen.
+- All 18 songs, four levels and best scores for the camera. The arms on the stage follow yours.
+- A one-minute practice: first the beat alone, then the left hand alone. It also measures how late your camera is.
+- The main menu has a button for it: Conduct with a camera.
+- Xbox (Edge): the orchestra and the icons no longer stay blank after the console runs out of graphics memory. The game draws them again and carries on. On an Xbox it also uses less graphics memory. Other devices look the same as before.
+
 ## 0.2.1, 30 December 2026
 - A test page for conducting with your arms in front of a camera: `camera.html`. It warms you up, measures how well the camera follows, then plays The Brass Gate with fewer, bigger notes.
 - The camera can be on the device you play on, or a phone can watch you while you play on a TV or PC.

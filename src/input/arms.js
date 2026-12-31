@@ -1,6 +1,6 @@
 // Turns what the camera sees into the same gestures every other device gives. Knows nothing about the camera itself, so it can be tested.
 // Distances are in palms (wrist to middle knuckle, about 9 cm), so standing further away changes nothing.
-export const A = { fast: 7, reach: 1.5, slow: .5, turn: .3, gap: .36, shut: 1.2, open: 1.36, lost: .4, sure: .15 };
+export const A = { fast: 5.5, reach: .8, slow: .5, turn: .3, gap: .36, shut: 1.2, open: 1.36, lost: .4, sure: .15 };
 const way = (x, y) => Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
 class Hand {
   constructor(name, give) { this.name = name; this.give = give; this.p = null; this.stroke = null; this.shut = false; this.votes = 0; }
@@ -15,7 +15,7 @@ class Hand {
     if (o.closed !== null && o.closed !== undefined) { if (o.closed !== this.shut) { if (!this.votes) this.since = t; if (++this.votes >= 2) { this.shut = o.closed; this.votes = 0; this.give({ hand: this.name, type: this.shut ? 'press' : 'release', touch: 'cam', strength: .6, time: this.since }); } } else this.votes = 0; }
   }
   /** The moment of a move is its middle, weighted by speed. That is steadier than its start or its end. */
-  end() { const s = this.stroke, p = this.p; this.stroke = null; const dx = (p.x - s.x) / this.size, dy = (p.y - s.y) / this.size; if (Math.hypot(dx, dy) < A.reach) return; const dir = way(dx, dy); this.give({ hand: this.name, type: 'beat', dir, way: dir, strength: Math.min(1, s.peak / 30), time: s.m / s.w }); }
+  end() { const s = this.stroke, p = this.p; this.stroke = null; const dx = (p.x - s.x) / this.size, dy = (p.y - s.y) / this.size; const far = Math.hypot(dx, dy); if (far < A.reach) return; const dir = way(dx, dy), when = s.m / s.w; if (this.last && this.last.dir === dir && when - this.last.t < 160 && far < A.reach * 2) return; /* the tail of the same swing */ this.last = { dir, t: when }; this.give({ hand: this.name, type: 'beat', dir, way: dir, ang: Math.round(Math.atan2(dy, dx) * 180 / Math.PI), strength: Math.min(1, s.peak / 30), time: s.m / s.w }); }
 }
 export class Arms {
   constructor(give) { this.left = new Hand('left', give); this.right = new Hand('right', give); }

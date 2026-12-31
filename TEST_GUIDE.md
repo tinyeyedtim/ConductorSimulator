@@ -29,16 +29,31 @@ What I would like to know:
 
 Recordings where mostly one section plays have fewer real changes. There the game makes short visits to other sections that are really playing.
 
-## Try this: conduct with your arms
+## Try this: conduct with a camera
 
-A test page of its own, so nothing in the game changes: add **camera.html** to the end of the game's address. It takes about four minutes, and the first time it downloads about 25 MB, so use Wi-Fi.
+In the main menu, press **Conduct with a camera**. The first time it downloads about 25 MB, so use Wi-Fi.
 
 1. **On this device:** stand the phone or tablet up at chest height, with light falling on you. Or press **Use my phone as the camera** on a TV or PC and point your phone at the square.
 2. Choose **Fists** or **Raised hand** for long notes, and allow the camera.
-3. Step back until your head, shoulders and both hands are in the picture. Raise both hands to start each part.
-4. At the end, press **Copy the report** and send it to me, with a word on how it felt.
+3. Pick a song and a level. The first time, press **Practice first**.
+4. Step back until your head, shoulders and both hands are in the picture. Raise both hands to begin.
 
-Try both fists and raised hand if you can. I would like to know which feels better, how far away you stood, and whether you could still see the notes.
+| What you see | What you do |
+|---|---|
+| Numbered arrows, right lane | Keep the beat with your right hand, without stopping: down, left, right, up |
+| A picture with a white tip | Point your left hand that way |
+| A long band | Close your left hand (or raise it high) and hold |
+| A V, with a band that grows or shrinks | Raise your left hand slowly for louder, lower it slowly for softer |
+| Two slashes | Sweep your left hand down for silence |
+
+What I would like to know:
+1. Does the beat feel natural? Is Medium too easy, too hard, or right?
+2. Does the left hand do what you mean? Which move goes wrong most?
+3. At the end, press **Copy the report** and send it to me.
+
+## Try this: Xbox
+
+Play three or four songs in a row in Edge. If the picture goes black for a moment, it should come back within a few seconds. If it does not, press Pause, then Report a problem, and send me what it says.
 
 ## Controls in Classic
 

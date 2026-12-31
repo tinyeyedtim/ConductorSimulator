@@ -1,8 +1,28 @@
-// Notes for arms in the air: fewer, bigger, never close together. Made from the flow, so the hands still travel, split and meet.
-import { makeFlow } from './flow.js';
-export const ARMS = { gap: 1.05, windows: { perfect: .11, great: .19, good: .3 }, grace: .45 };
-export function makeArms(song, { flip = false } = {}) {
-  const F = makeFlow(song, 'Medium', { flip }), rank = e => e.kind === 'cue' ? 0 : e.dur ? 1 : e.n === 1 ? 2 : e.n === 3 ? 3 : 4, keep = [], by = {}; for (const e of F) { if (e.kind === 'note') continue; (by[e.pair ? 'p' + e.pair : 'e' + e.id] ??= []).push(e); }
-  const G = Object.values(by).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].t - b[0].t), ok = e => keep.every(k => k.hand !== e.hand || (k.t <= e.t ? e.t - (k.t + k.dur) : k.t - (e.t + e.dur)) >= ARMS.gap); for (const g of G) if (g.every(ok)) keep.push(...g.map(e => e.kind === 'swell' ? { ...e, kind: 'sustain' } : e));
-  const out = keep.sort((a, b) => a.t - b.t || (a.hand < b.hand ? 1 : -1)).map((e, id) => ({ ...e, id })); out.lanes = F.lanes; return out;
+// Notes for arms in the air, the way a conductor works: the right hand keeps the beat all the time, the left hand brings sections in, holds, swells and stops them.
+import { beatTime, leadAt } from './song.js'; import { findStops } from './chart.js'; import { SECTIONS, CUED, FAMDIR } from '../core/sections.js';
+/** gap: the least time between two left-hand moves. fill: a quiet stretch longer than this gets something to do. beat: the fastest the right hand has to go; faster music is conducted in two, or in one, as real conductors do. The rest is how exact you have to be, in seconds. */
+export const ARMS = { Easy: { gap: 1.5, fill: 2.4, beat: .8, perfect: .13, great: .22, good: .32 }, Medium: { gap: .95, fill: 1.5, beat: .44, perfect: .1, great: .17, good: .27 }, Hard: { gap: .75, fill: 1, beat: .39, perfect: .085, great: .145, good: .23 }, Maestro: { gap: .6, fill: .6, beat: .33, perfect: .07, great: .12, good: .19 } };
+const WAY = { 1: ['down'], 2: ['down', 'up'], 3: ['down', 'right', 'up'], 4: ['down', 'left', 'right', 'up'], 5: ['down', 'left', 'left', 'right', 'up'], 6: ['down', 'left', 'left', 'right', 'right', 'up'] };
+/** The right hand. The whole song keeps one way of beating, so it stays steady. */
+export function armBeats(s, level) {
+  const T = b => beatTime(s.beats, b), last = s.lastBeat ?? s.beats.length - 1, gaps = s.beats.slice(1).map((t, i) => t - s.beats[i]).sort((a, b) => a - b), len = gaps[gaps.length >> 1] || .5, least = ARMS[level].beat, out = []; let step = 1; while (len * step < least && step < 4) step *= 2;
+  for (const bar of s.bars) { const st = bar.n % step ? bar.n : step, n = bar.n / st, P = WAY[n] || WAY[4]; for (let k = 0; k < n; k++) { const b = bar.b + k * st; if (b > last + .01 || (s.rests || []).some(([a, z]) => b >= a && b < z)) continue; const t = T(b); if (out.length && t - out.at(-1).t < least * .8) continue; out.push({ hand: 'right', kind: 'beat', b, t, dur: 0, dir: P[k % P.length], n: k + 1 }); } }
+  return out;
 }
+/** The left hand. Every idea comes from what a section really plays. */
+function armLeft(s, level) {
+  const T = b => beatTime(s.beats, b), last = s.lastBeat ?? s.beats.length - 1, { gap, fill } = ARMS[level], want = [], secs = {}, add = (kind, b, sec, rank, t2, o = {}) => { const t = T(b), dur = t2 ? t2 - t : 0; if (b >= 0 && b <= last + 4) want.push({ hand: 'left', kind, b, t, dur, d: dur ? 1 : 0, sec, fam: SECTIONS[sec].fam, rank, dir: kind === 'cue' ? FAMDIR[SECTIONS[sec].fam] : kind === 'cutoff' ? 'down' : undefined, ...o }); }; for (const n of s.notes) if (CUED(n.sec)) (secs[n.sec] ??= []).push(n);
+  for (const [sec, N] of Object.entries(secs)) { let end = -99, from = -99; for (const n of N) { const rest = n.t - end, tune = leadAt(s, n.b + .1) === sec; if (rest > .7) { const len = end - from; if (from > -50 && len > 1.2 && rest > 1.6) add('cutoff', s.beats.length ? toBeat(s, end) : 0, sec, 3.2 + Math.min(1, rest / 6)); if (rest > 1.5 || tune) add('cue', n.b, sec, 3 + (tune ? 1.2 : 0) + Math.min(1.5, rest / 4) + (sec === 'choir' ? .5 : 0)); from = n.t; } if (n.len > 1) add('sustain', n.b, sec, (tune ? 3.6 : 2) + Math.min(1.5, n.len / 3), n.t + Math.min(4.5, n.len) - .15); end = Math.max(end, n.t + n.len); } }
+  for (const l of s.lead) { const n = secs[l.sec]?.find(n => n.b >= l.b - .1); if (n && n.b < l.b + 4) add('cue', n.b, l.sec, 5.4); }
+  for (const w of s.swells) if (CUED(w.sec)) { const t = T(w.b), z = Math.min(s.end, Math.max(t + 1.8, Math.min(t + 4.5, T(w.b + w.d)))); if (z > t + 1.7) add('swell', w.b, w.sec, 5.2, z, { down: !!w.down }); }
+  for (const c of findStops(s)) add('cutoff', c.b, c.sec, 5);
+  // the best ideas first, then the quiet stretches; never the same kind three times running when something else would do
+  want.sort((a, b) => b.rank - a.rank || a.t - b.t); const kept = [], near = (w, room) => kept.every(k => k.t <= w.t ? w.t - k.t - k.dur >= room : k.t - w.t - w.dur >= room), dull = w => { const L = kept.filter(k => k.t < w.t).sort((a, b) => b.t - a.t), R = kept.filter(k => k.t > w.t).sort((a, b) => a.t - b.t); return [L[0], L[1]].every(k => k?.kind === w.kind) || [R[0], R[1]].every(k => k?.kind === w.kind) || (L[0]?.kind === w.kind && R[0]?.kind === w.kind); };
+  for (const w of want) if (w.rank >= 5 && near(w, gap)) kept.push(w); for (const w of want) if (w.rank < 5 && near(w, fill) && !dull(w)) kept.push(w); for (const w of want) if (near(w, Math.max(gap, fill * 1.4))) kept.push(w);
+  return kept;
+}
+const toBeat = (s, t) => { const B = s.beats; let i = 0; while (i < B.length - 2 && B[i + 1] <= t) i++; return i + (t - B[i]) / (B[i + 1] - B[i]); };
+export function makeArms(s, level = 'Medium') { return [...armBeats(s, level), ...armLeft(s, level)].sort((a, b) => a.t - b.t || (a.hand < b.hand ? 1 : -1)).map(({ rank, ...e }, id) => ({ ...e, id })); }
+/** Everything these notes must obey. Returns a list of problems. */
+export function checkArms(s, c, level) { const bad = [], A = ARMS[level]; for (const h of ['left', 'right']) { const E = c.filter(e => e.hand === h); for (let i = 1; i < E.length; i++) { const r = E[i].t - E[i - 1].t - E[i - 1].dur; if (r < (h === 'left' ? A.gap : A.beat * .8) - .001) bad.push(`${h} too tight at ${E[i].t.toFixed(1)}`); } }
+  const on = (sec, a, z) => s.notes.some(n => n.sec === sec && n.t < z && n.t + n.len > a); for (const e of c) { if (e.hand === 'right') continue; if (e.kind === 'cue' && !s.notes.some(n => n.sec === e.sec && Math.abs(n.t - e.t) < .03)) bad.push(`nobody comes in at ${e.t.toFixed(1)}`); if (e.kind === 'sustain' && !s.notes.some(n => n.sec === e.sec && Math.abs(n.t - e.t) < .03 && n.t + n.len > e.t + e.dur)) bad.push(`nobody holds at ${e.t.toFixed(1)}`); if (e.kind === 'cutoff' && !on(e.sec, e.t - .4, e.t + .01)) bad.push(`nobody to stop at ${e.t.toFixed(1)}`); } return bad; }

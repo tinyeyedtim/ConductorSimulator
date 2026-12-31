@@ -196,12 +196,14 @@ function hall(x, T) {
 
 /* ---------- the stage: the hall is drawn once, players are kept as small pictures ---------- */
 export const FRAMES = 8; const GUEST = new Set(['piano', 'guitar', 'bassguitar', 'sax', 'kit']); const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; MADE.push(c); return c; };
+/** careful: drawings are kept in normal memory, and the browser lends them to the graphics chip only while it needs them. For consoles, and after the graphics chip has failed once. */
+export const DRAW = { careful: false }, ink = c => c.getContext('2d', DRAW.careful ? { willReadFrequently: true } : undefined);
 const MADE = []; /** Gives the memory of every theater drawing back at once. Only safe when no Stage is in use. */ export const freeAll = () => { for (const c of MADE.splice(0)) c.width = c.height = 0; };
 export class Stage {
-  constructor(look, res = 1) { this.T = LOOKS[look]; this.res = res; this.cache = new Map(); this.seats = SEATS.filter(s => !GUEST.has(s.sec)); const c = this.back = canvas(W * res, H * res), x = c.getContext('2d'); x.scale(res, res); hall(x, this.T); }
+  constructor(look, res = 1) { this.T = LOOKS[look]; this.res = res; this.cache = new Map(); this.seats = SEATS.filter(s => !GUEST.has(s.sec)); const c = this.back = canvas(W * res, H * res), x = ink(c); x.scale(res, res); hall(x, this.T); }
   sprite(s, f, lit, mood) {
     const key = s.id * 1000 + f * 10 + lit * 4 + mood; let c = this.cache.get(key); if (c) return c;
-    const k = s.s * Math.min(1.15, this.res); c = canvas(Math.ceil(360 * k), Math.ceil(470 * k)); const x = c.getContext('2d'); x.scale(k, k); x.translate(180, 440); if (['oboe', 'flute', 'clarinet', 'violin', 'viola', 'trumpet', 'horn', 'trombone', 'sax'].includes(s.inst)) { x.save(); x.translate(s.x < 960 ? -98 : 98, -2); musicStand(x, this.T, .92); x.restore(); }
+    const k = s.s * Math.min(1.15, this.res); c = canvas(Math.ceil(360 * k), Math.ceil(470 * k)); const x = ink(c); x.scale(k, k); x.translate(180, 440); if (['oboe', 'flute', 'clarinet', 'violin', 'viola', 'trumpet', 'horn', 'trombone', 'sax'].includes(s.inst)) { x.save(); x.translate(s.x < 960 ? -98 : 98, -2); musicStand(x, this.T, .92); x.restore(); }
     musician(x, this.T, s.who, s.inst, { t: Math.max(0, f - 1) / FRAMES, play: f ? 1 : 0, wince: mood === 1 ? 1 : 0, up: mood === 2 ? 1 : 0 });
     if (!lit) { x.globalCompositeOperation = 'source-atop'; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = this.T.dim; x.fillRect(0, 0, c.width, c.height); }
     this.cache.set(key, c); return c;
