@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0, 30 December 2026
+- New way to play: the flow. Each hand has its own lane, and the lanes bend through the room toward the section that plays next.
+- When the music moves on, one hand often stays and holds the old section while the other goes ahead and brings in the new one. Then they meet. Sometimes both hands jump together.
+- Notes with a bar between them are held with both hands. They are in every difficulty.
+- Whichever hand is free keeps the beat. The beat rests while both hands hold.
+- You see your forearms, and the view turns gently toward the section you are leading.
+- Easy keeps the hands together. Medium and Hard split them. On Maestro the hand that stays also plays its own notes.
+- A new four-step lesson for the flow.
+- The way you played before is still there: Songs, Way to play, Classic. Best scores are kept apart.
+
 ## 0.1.5, 30 December 2026
 - Ten more real recordings that anyone may share: Holst's Mars and Jupiter, Ride of the Valkyries, the William Tell gallop, the 1812 finale, Hallelujah with its choir, the Carmen prelude, Mozart's 40th, The Moldau and the Radetzky March.
 - When a choir sings, the lane now follows the choir, even when the violins play the same tune.

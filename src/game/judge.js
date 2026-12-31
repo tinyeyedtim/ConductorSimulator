@@ -28,7 +28,7 @@ export class Judge {
   begin(e, t, touch, way, free) { this.give(e, this.rate(t - e.t), t - e.t); if (this.hold) this.finish(t); if (free) { e.held = 1; this.score += C.holdBonus / 2; return e; } this.hold = { e, from: t, touch, way, good: 0, last: t }; this.onHold(e, true); return e; }
   finish(t) { const h = this.hold; if (!h) return; this.hold = null; const e = h.e, f = Math.max(0, Math.min(1, (t - e.t + .12) / e.dur)); e.held = f; e.shape = h.good / Math.max(.01, e.dur); this.score += Math.round(C.holdBonus * f * (e.kind === 'sustain' ? 1 : .5 + .5 * Math.min(1, e.shape)) * this.mult); this.onHold(e, false, f); }
   give(e, q, err) { e.g = q; e.err = err; this.tally[q]++; const s = e.sec && (this.sec[e.sec] ??= { hit: 0, of: 0, cues: 0 }); if (s) { s.of++; s.hit += C.weight[q]; }
-    if (q === 'miss') { this.combo = 0; if (s && e.kind === 'cue') s.cues++; } else { this.combo++; this.best = Math.max(this.best, this.combo); this.score += C.points[q] * this.mult; this.errs.push(err); }
+    if (q === 'miss') { this.combo = 0; if (s && e.kind === 'cue') s.cues++; } else { this.combo++; this.best = Math.max(this.best, this.combo); this.score += C.points[q] * this.mult; if (err != null) this.errs.push(err); }
     this.meter = Math.max(0, Math.min(100, this.meter + C.meter[q])); this.low = Math.min(this.low, this.meter); (q === 'miss' ? this.onMiss : this.onHit)(e, q, err); return e; }
   tick(t) {
     const h = this.hold; if (h) { const d = Math.max(0, Math.min(t, h.e.t + h.e.dur) - h.last); h.last = Math.max(h.last, t); if (h.e.kind === 'swell' ? h.way === (h.e.down ? 'fade' : 'swell') : h.e.kind === 'follow' ? h.steer === undefined || Math.abs(h.steer - wave(h.e, t)) < .75 : true) h.good += d; if (t >= h.e.t + h.e.dur) this.finish(h.e.t + h.e.dur); }
@@ -39,3 +39,23 @@ export class Judge {
   get done() { return this.next >= this.ev.length && !this.hold; }
 }
 export const wave = (e, t) => Math.sin(Math.max(0, Math.min(1, (t - e.t) / e.dur)) * Math.PI * 2);
+/** The flow: either hand can beat, bring in, tap and hold, and some notes need both. */
+export class FlowJudge extends Judge {
+  constructor(events, o) { super(events, o); this.holds = { left: null, right: null }; this.press = new Map; this.mates = new Map; for (const e of this.ev) if (e.pair) { const m = this.mates.get(e.pair); if (m) { m.mate = e; e.mate = m; } else this.mates.set(e.pair, e); } }
+  input(g, t) {
+    const k = g.type, hands = g.touch === 'Space' ? ['left', 'right'] : [g.hand]; let r = null; if (k === 'steer' || k === 'pause') return null;
+    for (const h of hands) { const T = h + ':' + (g.touch ?? ''), P = this.press.get(T);
+      if (k === 'release') { const o = this.holds[h]; if (o && o.T === T) this.end(h, t); if (g.tapped && P && !P.e && !P.gone) r = this.swipe(h, null, P.t); this.press.delete(T); continue; }
+      if (k === 'beat' || k === 'cue' || k === 'cutoff') { const dir = g.way || g.dir; if (!dir) continue; if (P && P.e) { if (P.e.kind === 'note') this.better(P.e, t); P.e = null; P.gone = 1; continue; } if (P) P.gone = 1; r = this.swipe(h, dir, t); continue; }
+      if (k === 'press' || k === 'sustain' || k === 'swell' || k === 'fade' || k === 'tap') { if (P) continue; const e = this.find(h, ['note', 'sustain', 'swell'], t), p = { t, e }; if (g.touch != null) this.press.set(T, p); if (!e) continue; r = e; this.give(e, this.rate(t - e.t), t - e.t); if (e.dur) { this.end(h, t); this.holds[h] = { e, T, from: t }; this.onHold(e, true); } } }
+    return r;
+  }
+  swipe(h, dir, t) { let e = this.find(h, ['beat', 'cue'], t); if (e) return this.give(e, dir === e.dir ? this.rate(t - e.t) : 'good', t - e.t); e = this.find(h, ['note', 'sustain', 'swell'], t); if (!e) return null; if (e.dur) { e.held = 0; return this.give(e, 'good', t - e.t); } return this.give(e, this.rate(t - e.t), t - e.t); }
+  end(h, t) { const o = this.holds[h]; if (!o) return; this.holds[h] = null; const e = o.e, f = Math.max(0, Math.min(1, (t - e.t + .12) / e.dur)); e.held = f; this.score += Math.round(C.holdBonus * f * this.mult); this.onHold(e, false, f); }
+  finish(t) { this.end('left', t); this.end('right', t); }
+  tick(t) {
+    for (const h of ['left', 'right']) { const o = this.holds[h]; if (o && t >= o.e.t + o.e.dur) this.end(h, o.e.t + o.e.dur); }
+    for (let i = this.next; i < this.ev.length; i++) { const e = this.ev[i]; if (t - e.t <= this.win.good + this.grace) break; if (!e.g) this.give(e, (this.level === 'Easy' || this.level === 'Medium') && e.mate?.g && e.mate.g !== 'miss' ? 'good' : 'miss', null); if (i === this.next) this.next++; } // on the first two levels one hand can save the other
+  }
+  get done() { return this.next >= this.ev.length && !this.holds.left && !this.holds.right; }
+}

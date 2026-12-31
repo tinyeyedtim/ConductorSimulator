@@ -254,9 +254,9 @@ function rightHand(p, me, tipGlow) { const sk = SKINS[me.skin], [, stick, grip] 
   fingers(p, sk, [[[[-26, -68], [-40, -98], [-30, -118]], 25], [[[-26, -16], [-52, -54], [-40, -92]], 27]]); p.fill(P2('M-34,2 C-40,-14 -46,-34 -40,-46 L-20,-40 L-12,0Z'), sk, { flat: 1, line: false });
   p.line(P2('M-6,-74 q4,8 1,15 M17,-74 q4,8 1,15 M36,-64 q3,7 0,13'), p.T.lw * .8, mix(sk, '#3a120c', .5)); }
 /** left and right: {x, y} of the wrists. open 0 to 1. tilt turns the hand. */
-export function arms(x, T, { left, right, open = .45, tiltL = 0, tiltR = 0, me = ME, size = 1.12, tipGlow = false }) {
+export function arms(x, T, { left, right, open = .45, tiltL = 0, tiltR = 0, me = ME, size = 1.12, tipGlow = false, reach = 190 }) {
   const p = new Pen(x, { ...T, lw: T.lw * 1.35 }); if (me.left) { x.save(); x.translate(W, 0); x.scale(-1, 1); [left, right] = [{ x: W - left.x, y: left.y }, { x: W - right.x, y: right.y }]; }
-  const w = 54 * size, l0 = [left.x - 190 * size, Math.max(H + 120, left.y + 330)], r0 = [right.x + 190 * size, Math.max(H + 120, right.y + 330)];
+  const w = 54 * size, l0 = [left.x - reach * size, Math.max(H + 120, left.y + 330)], r0 = [right.x + reach * size, Math.max(H + 120, right.y + 330)];
   sleeve(p, me, ...l0, left.x, left.y, w); p.at(left.x, left.y, .2 + tiltL, size, () => leftHand(p, SKINS[me.skin], open));
   sleeve(p, me, ...r0, right.x, right.y, w); p.at(right.x, right.y, -.2 + tiltR, size, () => rightHand(p, me, tipGlow));
   if (me.left) x.restore();

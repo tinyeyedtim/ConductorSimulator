@@ -1,4 +1,4 @@
-# Test guide, version 0.1.5
+# Test guide, version 0.2.0
 
 ## Try this first
 
@@ -8,7 +8,28 @@
 4. If you play on a TV, go to **Settings**, then **Set the timing**. It takes about 30 seconds and makes the hits fair.
 5. Play **Snow on the Podium** on Medium, then **The Brass Gate** on Hard, then **The Whole Building Shakes**.
 
-## Controls
+## New: the flow
+
+Pick a song. Under **Way to play** it says **Flow**. The first time, press **Show me, 2 minutes**. Start with **The Brass Gate** on Medium.
+
+| What | Phone or tablet | Controller | Keyboard |
+|---|---|---|---|
+| Arrow or white tip, left lane | Left thumb, swipe that way | Left stick | W A S D |
+| Arrow or white tip, right lane | Right thumb, swipe that way | Right stick | Arrow keys |
+| Note or hold, left lane | Left thumb, tap or hold | Left bumper | E |
+| Note or hold, right lane | Right thumb, tap or hold | Right bumper | Enter |
+| Two notes with a bar between them | Both thumbs | Both bumpers | Space |
+
+What I would like to know:
+1. Does "one stays, one goes, then they meet" feel natural, or do you lose track of a hand?
+2. Do the lanes move too much, too little, or just right? Too fast?
+3. Are there enough two-hand holds?
+4. Do the arms get in the way of the notes?
+5. Does the turning view feel good, or make you dizzy? (Settings, "Less motion" keeps it still.)
+
+Recordings where mostly one section plays have fewer real changes. There the game makes short visits to other sections that are really playing.
+
+## Controls in Classic
 
 | What | Phone | Controller | Keyboard |
 |---|---|---|---|
