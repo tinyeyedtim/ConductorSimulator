@@ -1,8 +1,8 @@
 // Draws one moment of play: the stage, the two roads, the hands and the score. It only looks at the game, it never changes it.
-import { freeAll, DRAW, ink, W, H, TAU, FAMILY, LOOKS, Stage, arms, podium, tip, icon, center, secFam, secInst, SECNAME, SEATS, ME, mix, circle, rect } from './art.js'; import { C } from '../core/config.js'; import { wave } from '../game/judge.js'; import { FAMDIR } from '../core/sections.js'; import { flow, flowPlan } from './flow.js'; import { laneAt } from '../chart/flow.js';
+import { path, freeAll, DRAW, ink, W, H, TAU, FAMILY, LOOKS, Stage, arms, podium, tip, icon, center, secFam, secInst, SECNAME, SEATS, ME, mix, circle, rect } from './art.js'; import { C } from '../core/config.js'; import { wave } from '../game/judge.js'; import { FAMDIR } from '../core/sections.js'; import { flow, flowPlan } from './flow.js'; import { laneAt } from '../chart/flow.js';
 export const DIRS = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1], upleft: [-.75, -.75], upright: [.75, -.75] };
 export const GRADE = { perfect: ['Perfect', '#ffd86b'], great: ['Great', '#ffffff'], good: ['Good', '#a9d8ff'], miss: ['Miss', '#d3b3ab'] };
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t), P2 = d => new Path2D(d), TRACK = { high: -1, wood: -.5, choir: 0, brass: .5, low: 1, color: 0 };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t), P2 = path, TRACK = { high: -1, wood: -.5, choir: 0, brass: .5, low: 1, color: 0 };
 export const text = (x, s, X, Y, z, c, w = 700, al = 'left') => { x.font = `${w} ${z}px "Alegreya Sans",sans-serif`; x.textAlign = al; x.fillStyle = c; x.fillText(s, X, Y); };
 export const words = (x, s, X, Y, z, c, al = 'center') => { x.font = `400 ${z}px "Yeseva One",serif`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = '#1a0a08'; x.lineWidth = z * .22; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
 const plate = (x, X, Y, w, h, cut, trim = '#d7a64a') => { const p = P2(`M${X},${Y + 14} Q${X},${Y} ${X + 14},${Y} H${X + w - cut} L${X + w},${Y + cut} V${Y + h - 14} Q${X + w},${Y + h} ${X + w - 14},${Y + h} H${X + cut} L${X},${Y + h - cut}Z`); x.fillStyle = 'rgba(18,9,8,.88)'; x.fill(p); x.lineWidth = 3; x.strokeStyle = trim; x.stroke(p); };
@@ -62,22 +62,26 @@ export class View {
   /** The middle of a road at the line. 0: left hand, 1: baton. */
   lane(s) { return this.L.VW / 2 + ((ME.left ? 1 - s : s) ? 1 : -1) * this.L.cx; }
   track(e) { return (TRACK[e.fam] ?? 0) * .8 * this.L.sp; }
+  roadS(u) { return 1 / (1 + this.L.deep * u); }
+  roadY(u) { const L = this.L; return L.hit - L.far * (1 - this.roadS(u)) / (1 - 1 / (1 + L.deep)); }
   road(u) { const L = this.L, s = 1 / (1 + L.deep * u); return [s, L.hit - L.far * (1 - s) / (1 - 1 / (1 + L.deep))]; }
   roads(g, t) {
     const { x } = this, LEAD = C.approach / this.speed * (g.approach || 1), ev = g.judge.ev, first = Math.max(0, g.judge.next - 12), beats = g.song.beats; const lead = this.lead;
     for (const s of [0, 1]) {
-      const G = this.L, side = ME.left ? 1 - s : s, cx = this.lane(s), vx = G.VW / 2 + (side ? 1 : -1) * G.vx, half = G.half, hy = G.hit, X = (u, k) => { const [q] = this.road(u), w = (1 - q) / (1 - 1 / (1 + G.deep)); return cx + (vx - cx) * w + k * half * q; }, Y = u => this.road(u)[1], c = s ? '#ffe2a0' : lead ? this.color(secFam(lead)) : '#ffe2a0';
+      const G = this.L, side = ME.left ? 1 - s : s, cx = this.lane(s), vx = G.VW / 2 + (side ? 1 : -1) * G.vx, half = G.half, hy = G.hit, X = (u, k) => { const [q] = this.road(u), w = (1 - q) / (1 - 1 / (1 + G.deep)); return cx + (vx - cx) * w + k * half * q; }, Y = u => this.roadY(u), c = s ? '#ffe2a0' : lead ? this.color(secFam(lead)) : '#ffe2a0';
       const p = P2(`M${X(-.07, -1)},${Y(-.07)} L${X(1, -1)},${Y(1)} L${X(1, 1)},${Y(1)} L${X(-.07, 1)},${Y(-.07)}Z`), gr = x.createLinearGradient(0, hy + 30, 0, hy - G.far); gr.addColorStop(0, 'rgba(12,6,14,.92)'); gr.addColorStop(.75, 'rgba(12,6,14,.76)'); gr.addColorStop(1, 'rgba(12,6,14,0)'); x.fillStyle = gr; x.fill(p);
       for (const k of s ? [-1, -.34, .34, 1] : [-1, -.6, -.2, .2, .6, 1]) { const e = Math.abs(k) === 1; x.strokeStyle = e ? c : '#ffffff2e'; x.lineWidth = e ? 6 : 2; x.beginPath(); x.moveTo(X(-.07, k), Y(-.07)); x.lineTo(X(.94, k), Y(.94)); x.stroke(); }
-      const b0 = g.beatAt(t); for (let b = Math.ceil(b0); b < beats.length; b++) { const u = (beats[b] - t) / LEAD; if (u > 1) break; if (u < 0) continue; const bar = g.isBar(b); x.strokeStyle = bar ? '#ffffff66' : '#ffffff22'; x.lineWidth = (bar ? 5 : 2.4) * this.road(u)[0]; x.beginPath(); x.moveTo(X(u, -1), Y(u)); x.lineTo(X(u, 1), Y(u)); x.stroke(); }
+      const b0 = g.beatAt(t); for (let b = Math.ceil(b0); b < beats.length; b++) { const u = (beats[b] - t) / LEAD; if (u > 1) break; if (u < 0) continue; const bar = g.isBar(b); x.strokeStyle = bar ? '#ffffff66' : '#ffffff22'; x.lineWidth = (bar ? 5 : 2.4) * this.roadS(u); x.beginPath(); x.moveTo(X(u, -1), Y(u)); x.lineTo(X(u, 1), Y(u)); x.stroke(); }
       const pulse = 1 - (b0 - Math.floor(b0)), press = s ? 0 : g.judge.hold ? 1 : 0; x.save(); x.globalCompositeOperation = 'lighter'; const h = x.createLinearGradient(0, hy - 50, 0, hy + 50); h.addColorStop(0, c + '00'); h.addColorStop(.5, c + (press || (pulse > .75 && !this.calm) ? 'cc' : '88')); h.addColorStop(1, c + '00'); x.fillStyle = h; x.fillRect(cx - half - 26, hy - 50, half * 2 + 52, 100); x.restore(); x.fillStyle = '#120608'; x.fill(rect(cx - half - 24, hy - 9, half * 2 + 48, 18, 9)); x.fillStyle = '#fff8e2'; x.fill(rect(cx - half - 19, hy - 5, half * 2 + 38, 10, 5));
       let last = first; for (let i = first; i < ev.length; i++) { if (ev[i].t - t > LEAD) break; last = i; }
       for (let i = last; i >= first; i--) { const e = ev[i]; if (!e || (e.hand === 'right') !== !!s || (e.g && !e.dur)) continue; const u = (e.t - t) / LEAD, z = (e.t + e.dur - t) / LEAD; if (u > 1 || z < -.01) continue; if (e.g === 'miss' && e.dur) continue; const k = s ? DIRS[e.dir][0] * .67 : this.track(e), A = clamp((1 - u) * 5), live = g.judge.hold?.e === e;
         if (e.dur && !(e.g && !live)) { const n = 14, L = [], R = [], a = Math.max(0, u), y = Math.min(1, z); for (let j = 0; j <= n; j++) { const v = a + (y - a) * j / n, f = (v - u) / (z - u), grow = e.kind === 'swell' ? .1 + .3 * (e.down ? 1 - f : f) : .17, kk = k + (e.kind === 'follow' ? Math.sin(f * TAU) * .3 : 0); L.push([X(v, Math.max(-.97, kk - grow)), Y(v)]); R.unshift([X(v, Math.min(.97, kk + grow)), Y(v)]); } const q = new Path2D; [...L, ...R].forEach((o, j) => q[j ? 'lineTo' : 'moveTo'](...o)); q.closePath(); x.globalAlpha = A; this.slab(q, this.color(e.fam), live); x.globalAlpha = 1; if (live) { const kk = k + (e.kind === 'follow' ? wave(e, t) * .3 : 0); this.note(e, X(0, kk), Y(0), .9 * G.n); } }
-        if (!e.g && u > -.09) this.note(e, X(u, k), Y(u) - 26 * this.road(u)[0], this.road(u)[0] * G.n, u < 0 ? clamp(1 + u * 9) : A); } }
+        if (!e.g && u > -.09) this.note(e, X(u, k), Y(u) - 26 * this.roadS(u), this.roadS(u) * G.n, u < 0 ? clamp(1 + u * 9) : A); } }
     if (lead && this.stage.seats.some(q => q.sec === lead)) { const c = this.color(secFam(lead)), [sx, sy] = this.spot(center(lead)), G = this.L, ex = G.VW / 2 + (ME.left ? 1 : -1) * G.vx, ey = G.hit - G.far; x.save(); x.setLineDash([4, 12]); if (!this.calm) x.lineDashOffset = -t * 40 % 16; x.strokeStyle = c; x.lineWidth = 5; x.globalAlpha = .75; x.stroke(P2(`M${sx},${sy + (lead === 'choir' ? -6 : 60) * G.st[0]} Q${(sx + ex) / 2},${Math.min(sy, ey + 20) - 30} ${ex},${ey + 6}`)); x.restore(); }
   }
   slab(p, c, on) { const { x } = this, o = x.globalAlpha; x.save(); x.strokeStyle = '#120608'; x.lineWidth = 9; x.stroke(p); x.fillStyle = c; x.globalAlpha = o * (on ? .95 : .62); x.fill(p); x.globalAlpha = o; x.strokeStyle = on ? '#fff' : mix(c, '#ffffff', .6); x.lineWidth = on ? 5 : 3; x.stroke(p); x.restore(); }
+  /** Draws every note picture of a song ahead of time, so the first one of a kind does not cause a hitch. */
+  prepare(chart) { this.begin(); for (const e of chart) this.note(e, -900, -900, 1); }
   /** Notes are drawn once and kept as small pictures: many fly at once on Maestro. */
   note(e, X, Y, s, a = 1) { const key = [e.kind, e.sec, e.dir, e.go, e.n, e.accent ? 1 : 0, e.down ? 1 : 0, this.safe ? 1 : 0, e.dull ? 1 : 0].join(), Z = 150; let c = (this.kept ??= new Map).get(key); if (!c) { c = document.createElement('canvas'); c.width = c.height = Z * 2; const q = ink(c); q.lineJoin = q.lineCap = 'round'; drawNote(q, this.T, e, Z, Z, 1.18, 1, this.safe); this.kept.set(key, c); } const { x } = this, w = Z * 2 * s / 1.18; const o = x.globalAlpha; x.globalAlpha = o * a; x.drawImage(c, X - w / 2, Y - w / 2, w, w); x.globalAlpha = o; }
   burst(f, u, mid) {
@@ -103,7 +107,8 @@ export class View {
   }
 }
 Object.assign(View.prototype, flow);
-const star = (x, X, Y, r) => { x.fillStyle = '#fff3c4'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * .3 : r; x[i ? 'lineTo' : 'moveTo'](X + Math.cos(a) * q, Y + Math.sin(a) * q); } x.fill(); };
+const STAR = new Path2D(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? .3 : 1; STAR.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+const star = (x, X, Y, r) => { x.save(); x.translate(X, Y); x.scale(r, r); x.fillStyle = '#fff3c4'; x.fill(STAR); x.restore(); };
 const SHAPE = { diamond: P2('M0,-58 L58,0 L0,58 L-58,0Z'), circle: circle(0, 0, 50), hex: P2('M-50,-28 L0,-56 L50,-28 L50,28 L0,56 L-50,28Z'), shield: P2('M-50,-46 H50 V4 Q42,42 0,58 Q-42,42 -50,4Z'), square: rect(-48, -48, 96, 96, 14) };
 const ARROW = P2('M0,58 L54,4 L24,4 L24,-46 L-24,-46 L-24,4 L-54,4Z');
 /** One note. Shape and picture say who plays, so color is never the only clue. */

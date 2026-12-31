@@ -13,7 +13,9 @@ export const LOOKS = {
   gold: { id: 'gold', name: 'Golden Hall', ink: '#4a2210', lw: 1, mode: 'soft', shade: 'rgba(45,14,4,.34)', lite: 'rgba(255,214,140,.5)', tux: '#1f1715', shirt: '#fbeedb', wood: '#a94e1c', brass: '#e3a63c', steel: '#d8cfc2', stand: '#17110f', paper: '#f7e2bb', dim: 'rgba(28,12,5,.46)', gown: '#5d1720' },
   night: { id: 'night', name: 'Midnight Stage', ink: '#070618', lw: 2, mode: 'rim', shade: 'rgba(6,5,40,.5)', lite: '#59d5ff', tux: '#171740', shirt: '#c9d6ff', wood: '#8c3350', brass: '#e59a4a', steel: '#a9c4ea', stand: '#0d0c2a', paper: '#cfe2ff', dim: 'rgba(5,4,34,.55)', gown: '#54195e' },
 };
-const P2 = d => new Path2D(d), M = () => new DOMMatrix();
+/** The same shapes come by in every picture, so they are kept. */
+const PATHS = new Map; export const path = d => { let p = PATHS.get(d); if (!p) { if (PATHS.size > 400) PATHS.clear(); PATHS.set(d, p = new Path2D(d)); } return p; };
+const P2 = path, M = () => new DOMMatrix();
 export const mix = (a, b, t) => { const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), p = h(a), q = h(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 export const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const circle = (x, y, r, r2 = r, a = 0) => { const p = new Path2D(); p.ellipse(x, y, r, r2, a, 0, TAU); return p; };
@@ -157,7 +159,7 @@ export const SEATS = []; {
 }
 export const secFam = s => SEATS.find(q => q.sec === s).fam, secInst = s => SEATS.find(q => q.sec === s).inst;
 export const SECNAME = { choir: 'Choir', timpani: 'Timpani', cymbals: 'Percussion', piano: 'Piano', guitar: 'Guitar', bassguitar: 'Bass guitar', sax: 'Saxophones', kit: 'Drum kit', harp: 'Harp', horn: 'Horns', trumpet: 'Trumpets', trombone: 'Trombones', tuba: 'Tuba', clarinet: 'Clarinets', bassoon: 'Bassoons', flute: 'Flutes', oboe: 'Oboes', violin1: 'First violins', violin2: 'Second violins', viola: 'Violas', cello: 'Cellos', bass: 'Basses' };
-export const center = sec => { const q = SEATS.filter(s => s.sec === sec), a = q.reduce((m, s) => [m[0] + s.x, m[1] + s.y - 190 * s.s], [0, 0]); return [a[0] / q.length, a[1] / q.length]; };
+const MID = {}; export const center = sec => MID[sec] ??= middle(sec); const middle = sec => { const q = SEATS.filter(s => s.sec === sec), a = q.reduce((m, s) => [m[0] + s.x, m[1] + s.y - 190 * s.s], [0, 0]); return [a[0] / q.length, a[1] / q.length]; };
 
 /* ---------- the three halls ---------- */
 const curtain = (p, x0, x1, y1, color, dir) => { const n = 5, w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const a = x0 + i * w, q = dir * (n - (dir > 0 ? i : n - 1 - i)) * 16; p.fill(P2(`M${a},-20 L${a + w + 2},-20 C${a + w + 6 + q},${y1 * .45} ${a + w - 8},${y1 * .8} ${a + w + 2},${y1} Q${a + w / 2},${y1 + 18} ${a},${y1} C${a - 8},${y1 * .8} ${a + 6 + q},${y1 * .45} ${a},-20Z`), i % 2 ? color : mix(color, '#000000', .16), { d: 12 }); } };
@@ -211,12 +213,12 @@ export class Stage {
   /** Who is on stage for this song. The choir and guests only come when the song has them. */
   seat(secs, choir) { this.seats = SEATS.filter(s => (s.sec === 'choir' ? choir : GUEST.has(s.sec) ? secs.includes(s.sec) : !(s.sec === 'cymbals' && secs.includes('kit') && !secs.includes('cymbals')))); if (secs.includes('kit') && secs.includes('cymbals')) this.seats = this.seats.map(s => s.sec === 'kit' ? { ...s, x: 830, y: 484 } : s); }
   /** Draws every picture the song will need ahead of time, a few per turn, so nothing stutters later. */
-  async warm(secs, say = () => { }) { const jobs = []; for (const s of this.seats) for (const lit of [0, 1]) for (let f = 0; f <= (secs.includes(s.sec) ? FRAMES : 0); f++) jobs.push([s, f, lit, 0]); let t = performance.now(); for (let i = 0; i < jobs.length; i++) { this.sprite(...jobs[i]); if (performance.now() - t > 24) { say(i / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); } } say(1); }
+  async warm(secs, say = () => { }) { const jobs = []; for (const s of this.seats) for (const lit of [0, 1]) for (let f = 0; f <= (secs.includes(s.sec) ? FRAMES : 0); f++) jobs.push([s, f, lit, 0]); for (const s of this.seats) if (secs.includes(s.sec)) jobs.push([s, 0, 1, 2]); /* getting ready to come in */ let t = performance.now(); for (let i = 0; i < jobs.length; i++) { this.sprite(...jobs[i]); if (performance.now() - t > 24) { say(i / jobs.length); await new Promise(r => setTimeout(r)); t = performance.now(); } } say(1); }
   /** phase: Map of section to 0..1 for those really sounding now. loose: sections whose bows are a little apart. */
   draw(x, { phase = new Map, lit = new Set, alert = new Set, wince = new Map, dim = .24, safe = false, glow = 1, loose = null } = {}) {
     x.drawImage(this.back, 0, 0, W, H); if (dim) { x.fillStyle = `rgba(14,5,12,${dim})`; x.fillRect(0, 0, W, H); }
     for (const sec of lit) { const f = FAMILY[secFam(sec)], n = this.seats.filter(s => s.sec === sec); if (!n.length) continue; const [cx, cy] = center(sec), rx = Math.max(110, (Math.max(...n.map(s => s.x)) - Math.min(...n.map(s => s.x))) / 2 + 110); x.save(); x.translate(cx, cy + 40); x.scale(rx / 200, 1); const g = x.createRadialGradient(0, 0, 10, 0, 0, 200); g.addColorStop(0, (safe ? f.safe : f.color) + 'b0'); g.addColorStop(1, (safe ? f.safe : f.color) + '00'); x.fillStyle = g; x.globalAlpha = glow; x.fillRect(-200, -200, 400, 400); x.restore(); }
-    for (const s of this.seats) { const ph = phase.get(s.sec), L = lit.has(s.sec) || alert.has(s.sec), w = wince.get(s.sec) === s.id, f = ph !== undefined && !w ? 1 + (Math.floor(((ph + (loose?.has(s.sec) ? (s.id % 3) * .11 : (s.id % 3) * .025)) % 1 + 1) % 1 * FRAMES) % FRAMES) : 0, c = this.sprite(s, f, L ? 1 : 0, w ? 1 : alert.has(s.sec) ? 2 : 0); x.drawImage(c, s.x - 180 * s.s, s.y - 440 * s.s, 360 * s.s, 470 * s.s); }
+    for (const s of this.seats) { const ph = phase.get(s.sec), L = lit.has(s.sec) || alert.has(s.sec), w = wince.get(s.sec) === s.id, f = ph !== undefined && !w ? 1 + (Math.floor(((ph + (loose?.has(s.sec) ? (s.id % 3) * .11 : (s.id % 3) * .025)) % 1 + 1) % 1 * FRAMES) % FRAMES) : 0, c = this.sprite(s, f, L ? 1 : 0, w ? 1 : alert.has(s.sec) && !f ? 2 : 0); x.drawImage(c, s.x - 180 * s.s, s.y - 440 * s.s, 360 * s.s, 470 * s.s); }
   }
 }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0, 31 December 2026
+- The camera is now part of the whole game, as an extra you can turn on, like playing by phone. Turn it on from the main menu, then pick **Camera** under "Way to play" for any song. Turn it off and everything is as before.
+- Menus, theaters, pause, results and reports all work with the camera. If the phone that films you drops out, the song pauses.
+- Smoother play: lane changes glide a little longer, and the game no longer draws new pictures in the middle of a song. It also makes less throwaway memory, which was causing small hitches.
+- The privacy lock now covers the whole game: the camera picture cannot leave the device.
+
 ## 0.3.0, 31 December 2026
 - Conducting with a camera works like real conducting now. The right hand keeps the beat the whole time: down, left, right, up. The left hand brings sections in, holds, swells, softens and stops them.
 - Raise your left hand slowly and that section gets louder, lower it and it gets softer. In the three songs made for the game you hear it happen.

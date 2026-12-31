@@ -31,12 +31,16 @@ Recordings where mostly one section plays have fewer real changes. There the gam
 
 ## Try this: conduct with a camera
 
+The camera is an extra. Touch, controller, keyboard and playing by phone work as before.
+
 In the main menu, press **Conduct with a camera**. The first time it downloads about 25 MB, so use Wi-Fi.
 
-1. **On this device:** stand the phone or tablet up at chest height, with light falling on you. Or press **Use my phone as the camera** on a TV or PC and point your phone at the square.
-2. Choose **Fists** or **Raised hand** for long notes, and allow the camera.
-3. Pick a song and a level. The first time, press **Practice first**.
-4. Step back until your head, shoulders and both hands are in the picture. Raise both hands to begin.
+1. **Use this device:** stand it up at chest height, with light falling on you. Or press **Use my phone as the camera** on a TV or PC and point your phone at the square.
+2. Choose **Closed fist** or **Raised hand** for long notes, and allow the camera.
+3. Press **Practice, 1 minute** the first time. Step back until your head, shoulders and both hands are in the picture, then raise both hands to begin.
+4. Press **Choose a song**. Under "Way to play", **Camera** is picked. Press **Conduct** and raise both hands to begin.
+5. Right hand: keep the beat the whole time. Left hand: point to bring a section in, hold, raise slowly for louder, lower slowly for softer, sweep down for silence.
+6. To go back: main menu, **Conduct with a camera**, **Turn the camera off**. It also turns off when you close the game.
 
 | What you see | What you do |
 |---|---|
@@ -46,10 +50,7 @@ In the main menu, press **Conduct with a camera**. The first time it downloads a
 | A V, with a band that grows or shrinks | Raise your left hand slowly for louder, lower it slowly for softer |
 | Two slashes | Sweep your left hand down for silence |
 
-What I would like to know:
-1. Does the beat feel natural? Is Medium too easy, too hard, or right?
-2. Does the left hand do what you mean? Which move goes wrong most?
-3. At the end, press **Copy the report** and send it to me.
+Please tell me: too easy, too hard or right? Do the lane changes feel smooth now? Press **Report for Claude** after a song and paste it.
 
 ## Try this: Xbox
 
@@ -106,7 +107,7 @@ The **Report** button (in Pause and after a song) writes down the numbers for yo
 
 ## Not tested on real hardware
 
-- The camera page with a real person. It was tested with moving photos of a person, on a fast PC.
+- The camera with a real person. It was tested with moving photos of a person, on a fast PC.
 - A real iPhone or Android phone. The phone page was tested in a simulated phone, over the real connection service.
 - A real controller. Tested with a pretend one.
 - A real Xbox. Tested with a browser that only pretends to be one.
