@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4, 30 December 2026
+- Phones and tablets: the two lanes sit side by side and fill the screen, the notes are bigger again, and the line where you hit them is near the bottom. The hands are small and out of the way.
+
 ## 0.1.3, 30 December 2026
 - Phones and tablets: notes are big and close. The picture fills the whole screen, upright or sideways, and the roads are wider. Touch works everywhere on it.
 - A new app picture: a small theater with a baton.
